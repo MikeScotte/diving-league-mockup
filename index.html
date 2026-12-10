@@ -1,0 +1,1440 @@
+<!doctype html>
+<html lang="ru" style="color-scheme: light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Лиги — Прыжки в воду</title>
+<style>
+:root {
+  --header-height: 2.75rem;
+  --footer-small-height: 1.5rem;
+  --main-background: #f7fafc;
+  --surface: #fff;
+  --text-primary: #2d3748;
+  --text-secondary: #4a5568;
+  --text-tertiary: #718096;
+  --text-placeholder: #d4d4d8;
+  --border: #e2e8f0;
+  --border-muted: #edf2f7;
+  --link-background: #edf0f2;
+  --text-quaternary: #a0aec0;
+  --accent: #3182ce;
+  --accent-soft-hover: #e0ecff;
+  --error: #e53e3e;
+  font: 16px/1.5 Inter, system-ui, sans-serif;
+  color: var(--text-primary);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--main-background); }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+a { color: var(--text-secondary); text-decoration: none; font-size: 14px; font-weight: 500; }
+
+.header, .footer { position: fixed; left: 0; right: 0; z-index: 20; background: var(--surface); display: flex; align-items: center; }
+.header { top: 0; height: var(--header-height); border-bottom: 1px solid var(--border-muted); }
+.footer { bottom: 0; height: var(--footer-small-height); border-top: 1px solid var(--border); padding: 0 2rem; gap: 2.75rem; }
+.bar { width: 100%; max-width: 100rem; margin: 0 auto; padding: 0 1rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.start, .end, .tabs { display: flex; align-items: center; }
+.start { gap: 1.5rem; }
+.end { gap: 0.675rem; }
+.tabs { gap: 1.5rem; }
+.tabs button { border: 0; background: none; color: var(--text-tertiary); font-size: 0.875rem; font-weight: 600; line-height: 1.25rem; padding: 0.5rem 0; position: relative; }
+.tabs button[aria-current="page"] { color: var(--accent); }
+.tabs button[aria-current="page"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 2px; border-radius: 999px; background: var(--accent); }
+.user { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; background: #bee3f8; color: #2c5282; display: grid; place-items: center; font-size: 12px; font-weight: 700; }
+.locale { border: 0; background: none; color: var(--text-primary); font-size: 14px; font-weight: 600; }
+
+.page { padding: calc(var(--header-height) + 1rem) 1rem calc(var(--footer-small-height) + 1rem); max-width: 100rem; margin: 0 auto; }
+.layout { display: flex; gap: 1rem; min-height: calc(100vh - var(--header-height) - var(--footer-small-height) - 2rem); }
+.side { width: 17rem; flex: none; overflow: auto; }
+.side ul { list-style: none; margin: 0; padding: 2px 0; }
+.side button.item, .side button.group {
+  width: 100%; display: flex; align-items: center; gap: 8px; border: 0; background: transparent;
+  text-align: left; border-radius: 10px; color: var(--text-primary); font-size: 14px; font-weight: 500; line-height: 1.43;
+}
+.side button.group { padding: 8px 16px; }
+.side button.item { padding: 8px 16px 8px 42px; }
+.side button.item.top { padding: 6px 16px; border-radius: 10px; }
+.side svg, .btn svg, .badge svg, .trash svg { flex: none; display: block; }
+.side button.item[aria-current="page"] { background: var(--accent); color: #fff; }
+.content { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+#catalog { display: flex; flex-direction: column; gap: 16px; }
+.tools { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.search { width: 12rem; }
+.sort { width: 12rem; }
+.tools-left, .tools-right { display: flex; align-items: center; gap: 16px; }
+.league-count { display: inline-flex; align-items: center; gap: 6px; color: var(--text-secondary); font-size: 14px; font-weight: 700; line-height: 1; }
+.league-count svg { color: var(--text-secondary); }
+.btn.compact { height: 2rem; padding: 0 12px; font-size: 13px; }
+.search, .sort, .field input, .field select {
+  height: 2rem; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); padding: 0 10px; font-size: 13px;
+}
+.search::placeholder, .field input::placeholder { color: var(--text-placeholder); }
+.badge {
+  width: 2rem; height: 2rem; border: 1px solid var(--border); border-radius: 8px; background: #fff; position: relative; color: var(--text-secondary);
+}
+.badge i { position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px; border-radius: 99px; background: var(--accent); color: #fff; font-style: normal; font-size: 10px; line-height: 16px; }
+.btn { height: 2rem; border-radius: 8px; padding: 0 10px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+.btn.solid { background: var(--accent); color: #fff; border: 1px solid var(--accent); }
+.btn.line { background: #fff; color: var(--accent); border: 1px solid var(--accent); }
+.btn.wide { height: 2.5rem; flex: 1; justify-content: center; border-radius: 10px; font-size: 14px; }
+.table-wrap { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 8px; overflow: auto; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; }
+th { position: sticky; top: 0; background: var(--border-muted); color: var(--text-secondary); font-size: 12px; font-weight: 700; text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+td { padding: 10px 14px; font-size: 12px; line-height: 1.5; border-bottom: 1px solid var(--border-muted); vertical-align: middle; }
+tbody tr:nth-child(even) { background: var(--main-background); }
+tbody tr:hover { background: var(--accent-soft-hover); }
+tbody tr { cursor: pointer; }
+.trash { border: 0; background: transparent; color: var(--text-tertiary); width: 28px; height: 28px; }
+
+.backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 30; }
+.drawer { position: fixed; top: 0; right: 0; z-index: 31; width: min(24rem, 100%); height: 100%; background: #fff; display: flex; flex-direction: column; box-shadow: -8px 0 24px rgba(0,0,0,.12); }
+.drawer h2 { margin: 0; font-size: 18px; font-weight: 600; }
+.drawer header { padding: 16px 48px 12px 20px; position: relative; }
+.drawer .x { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--text-secondary); display: grid; place-items: center; }
+.drawer .body { padding: 12px 20px 16px; overflow: auto; display: flex; flex-direction: column; gap: 24px; }
+.drawer footer { display: flex; gap: 8px; padding: 8px 20px 16px; }
+.field { position: relative; margin: 0; }
+.field label.float { position: absolute; top: 0; left: 12px; z-index: 2; transform: translateY(-50%); background: #fff; padding: 0 4px; font-size: 12px; line-height: 1; font-weight: 500; color: var(--text-tertiary); white-space: nowrap; }
+.req { color: var(--error); }
+.field input, .field select, .select-box { width: 100%; min-height: 2.5rem; border-radius: 10px; padding: 0 14px; font-size: 14px; background: #fff; }
+.select-box { display: flex; align-items: center; gap: 8px; border: 1px solid var(--border); height: 2.5rem; min-height: 2.5rem; padding: 0 32px 0 8px; position: relative; cursor: pointer; overflow: hidden; }
+.chips { display: flex; flex-wrap: nowrap; gap: 4px; min-width: 0; flex: 1; overflow: hidden; }
+.tag { display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 2px 0 6px; background: var(--border-muted); border-radius: 6px; font-size: 14px; font-weight: 400; line-height: 20px; white-space: nowrap; }
+.tag button { border: 0; background: transparent; color: var(--text-tertiary); width: 18px; height: 20px; padding: 0; line-height: 18px; }
+.tag.more { padding: 0 6px; color: var(--text-secondary); }
+.caret { position: absolute; right: 10px; top: 10px; color: var(--text-tertiary); pointer-events: none; }
+.menu { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 5; background: #fff; border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 20px rgba(0,0,0,.08); padding: 4px 0; }
+.menu button { display: flex; width: 100%; text-align: left; border: 0; background: #fff; padding: 8px 14px; font-size: 14px; font-weight: 400; white-space: nowrap; }
+.menu button[aria-checked="true"] { background: #d9e7ff; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+#levels { display: flex; flex-direction: column; gap: 8px; }
+.level { border: 1px solid var(--border); border-radius: 10px; margin: 0; overflow: hidden; }
+.level > button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: left; border: 0; background: var(--main-background); padding: 10px 12px; font-weight: 600; font-size: 14px; }
+.level > button svg { flex: none; color: var(--text-tertiary); }
+.level > button[aria-expanded="false"] svg { transform: rotate(-90deg); }
+.level .inner { padding: 8px 12px 12px; }
+.level table { width: 100%; }
+.level th { position: static; background: transparent; border: 0; color: var(--text-tertiary); font-size: 12px; font-weight: 600; padding: 0 0 6px; }
+.level th:first-child, .level td:first-child { width: 2.25rem; padding-right: 12px; }
+.level th:nth-child(2), .level td:nth-child(2) { padding-left: 0; }
+.level th:last-child, .level td:last-child { width: 2rem; text-align: right; padding-right: 0; }
+.level td { padding: 4px 8px 4px 0; border: 0; background: transparent; font-size: 14px; vertical-align: middle; }
+.level tbody tr, .level tbody tr:nth-child(even), .level tbody tr:hover { background: transparent; cursor: default; }
+.level table input { height: 2rem; width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 0 8px; }
+.level table button.trash { color: var(--text-tertiary); width: 28px; height: 28px; }
+.add { margin: 4px 0 0; height: 2rem; }
+.hint { margin: 0 0 12px; color: var(--text-tertiary); font-size: 12px; }
+.msg { min-height: 1.25rem; font-size: 13px; font-weight: 600; }
+.msg.err { color: var(--error); }
+.msg.ok { color: #276749; }
+input.bad, select.bad { border-color: var(--error); }
+.hidden { display: none !important; }
+.event-top { display: flex; align-items: center; gap: 1rem; margin: 0 0 1rem; }
+.back { flex: none; width: 2rem; height: 2rem; min-width: 2rem; padding: 0; border: 1px solid var(--border); border-radius: 0.5rem; background: transparent; color: var(--text-primary); display: grid; place-items: center; }
+.event-top h1 { margin: 0; min-width: 0; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; font-size: 1rem; line-height: 1.9; font-weight: 700; }
+.status { flex: none; border-radius: 0.25rem; padding: 0.125rem 0.375rem; font-size: 0.75rem; line-height: 1.6; font-weight: 500; text-transform: uppercase; background: #d1fae5; color: #059669; }
+.event-layout { display: grid; grid-template-columns: min-content minmax(0, 1fr); gap: 1rem; align-items: start; }
+.steps { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.125rem 0; }
+.steps button { border: 0; border-radius: 0.625rem; background: var(--link-background); color: var(--text-primary); font-size: 0.875rem; font-weight: 500; line-height: 1.43; padding: 0.375rem 1rem; white-space: nowrap; }
+.steps button[aria-current="step"] { background: var(--accent); color: #fff; }
+.event-info { display: grid; grid-template-columns: max-content minmax(0, 6fr) minmax(0, 2fr); gap: 1rem; min-width: 0; align-items: start; }
+.gallery, .templates { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.gallery h2, .templates h2, .event-bar h2 { margin: 0; font-size: 0.875rem; line-height: 1.6; font-weight: 700; color: var(--text-tertiary); }
+.g-sections { display: flex; flex-direction: column; gap: 1rem; }
+.g-section { display: flex; flex-direction: column; gap: 0.5rem; }
+.g-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.75rem; line-height: 1.6; font-weight: 400; color: var(--text-quaternary); }
+.upload { width: 2rem; height: 2rem; padding: 0; border: 1px solid var(--border); border-radius: 0.5rem; background: transparent; color: var(--text-secondary); display: grid; place-items: center; }
+.tiles { display: grid; grid-template-columns: repeat(2, 68px); gap: 0.5rem; }
+.tile { width: 68px; height: 68px; padding: 0; border: 0; border-radius: 0.5rem; overflow: hidden; background: #fcfdff; display: block; }
+.tile img { display: block; width: 68px; height: 68px; }
+.template { width: 100%; border: 0; border-radius: 0.5rem; background: var(--link-background); color: var(--text-primary); padding: 0.5rem 1rem; font-size: 0.875rem; line-height: 1.44; font-weight: 400; text-align: left; }
+.templates-list { display: flex; flex-direction: column; gap: 0.5rem; }
+.event-main { width: 100%; max-width: 50rem; min-width: 0; margin: 0 auto; display: flex; flex-direction: column; gap: 0.5rem; }
+.event-bar { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
+.clear { height: 2rem; padding: 0.35rem 0.65rem; border: 1px solid var(--border); border-radius: 0.5rem; background: transparent; color: var(--text-primary); font-size: 0.8125rem; font-weight: 600; line-height: 1; }
+.event-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); row-gap: 1.5rem; column-gap: 1rem; }
+.c3 { grid-column: span 3; } .c4 { grid-column: span 4; } .c6 { grid-column: span 6; } .c8 { grid-column: span 8; } .c12 { grid-column: span 12; }
+.event-grid .field { margin: 0; min-width: 0; }
+.event-main .hint { margin: 0; font-size: 0.75rem; }
+.caption { display: block; margin-bottom: 0.5rem; font-size: 0.75rem; line-height: 1.33; font-weight: 500; color: var(--text-tertiary); }
+.radios { display: flex; gap: 1.5rem; font-size: 0.875rem; }
+.radios label { display: flex; align-items: center; gap: 0.5rem; }
+input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
+.radios + .hint { margin-top: 0.5rem; }
+.field select, .field input { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.field select { appearance: none; -webkit-appearance: none; padding-right: 36px; background-color: #fff; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='%23718096' d='M7 10l5 5 5-5z'/></svg>"); background-repeat: no-repeat; background-position: right 10px center; background-size: 20px; }
+.field select:disabled { background-color: var(--main-background); color: var(--text-tertiary); cursor: not-allowed; }
+.field .ico { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--text-tertiary); pointer-events: none; }
+.field.date input { padding-right: 40px; }
+.multi { position: relative; display: flex; flex-wrap: wrap; align-content: flex-start; align-items: flex-start; gap: 4px; min-height: 2.5rem; padding: 8px 36px 8px 8px; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+.multi .tag { height: auto; min-height: 20px; max-width: 100%; white-space: nowrap; background: var(--border-muted); border-radius: 6px; }
+.multi .caret { top: 12px; }
+.chief { margin-right: 4px; border-radius: 4px; padding: 0 4px; background: #c6f6d5; color: #276749; font-size: 11px; font-weight: 700; }
+.event-grid .select-box { padding: 0 36px 0 14px; }
+.event-grid .pick { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick.placeholder { color: var(--text-tertiary); }
+.select-box[aria-disabled="true"] { background: var(--main-background); cursor: default; }
+.select-box[aria-disabled="true"] .caret { display: none; }
+.fixed-value { padding-left: 6px; font-size: 14px; color: var(--text-primary); }
+.field.open { z-index: 6; }
+.event-grid .menu { z-index: 6; padding: 4px; }
+.event-grid .menu button { border-radius: 8px; padding: 8px 12px; white-space: normal; }
+.event-grid .menu button:hover { background: #f7fafc; }
+.event-grid .menu button[aria-checked="true"] { background: #ebf8ff; }
+#leagueExtra { display: contents; }
+#leagueExtra.hidden { display: none; }
+.field .hint { margin-top: 0.5rem; }
+.event-actions { display: flex; justify-content: flex-end; align-items: center; gap: 12px; }
+.catalog-table { table-layout: fixed; }
+.catalog-table th:nth-child(1), .catalog-table td:nth-child(1) { width: 28%; }
+.catalog-table th:nth-child(2), .catalog-table td:nth-child(2) { width: auto; white-space: normal; }
+.catalog-table th:last-child, .catalog-table td:last-child { width: 9rem; text-align: right; padding-right: 0.5rem; padding-left: 0.25rem; }
+.row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.row-rating { height: 1.75rem; padding: 0 10px; border: 1px solid #bee3f8; border-radius: 6px; background: #ebf8ff; color: #2b6cb0; font-size: 12px; font-weight: 500; line-height: 1; }
+.row-rating:hover { background: #bee3f8; border-color: #90cdf4; }
+.catalog-table td { vertical-align: middle; }
+.catalog-table tbody tr:last-child td { border-bottom: none; }
+.catalog-table .trash { width: 2rem; height: 2rem; border-radius: 0.5rem; color: var(--text-secondary); display: inline-grid; place-items: center; padding: 0; }
+.catalog-table .trash:hover { background: var(--border-muted); }
+.drawer header { display: flex; align-items: center; gap: 12px; }
+.drawer header h2 { flex: 1; }
+.drawer-rating { height: 2rem; padding: 0 0.65rem; border: 0; border-radius: 0.5rem; background: transparent; color: var(--accent); font-size: 0.8125rem; font-weight: 600; }
+.rating-bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin: 0 0 1rem; }
+.rating-filters { display: grid; grid-template-columns: minmax(0, 14rem) minmax(0, 16rem) minmax(0, 20rem); gap: 1rem; margin: 0; }
+.rating-actions { display: flex; align-items: center; gap: 12px; flex: none; }
+.rating-actions button { height: 2.5rem; padding: 0 16px; border-radius: 10px; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; }
+.rating-actions .print { border: 1px solid var(--border); background: #fff; color: var(--text-primary); font-weight: 500; }
+.rating-actions .pdf { border: 1px solid var(--accent); background: var(--accent); color: #fff; }
+.rating-filters .select-box, #dirBox { padding: 0 36px 0 14px; }
+.rating-block { margin-top: 1rem; }
+.rating-block h2 { margin: 0 0 8px; font-size: 0.875rem; line-height: 1.6; font-weight: 700; color: var(--text-tertiary); }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+#rating { --deep:#086f83; --tint:#c4f1f9; --wash:#edfdfd; }
+#rating[data-doc="synchro"] { --deep:#975a16; --tint:#faf089; --wash:#fefcbf; }
+#rating[data-doc="team"] { --deep:#553c9a; --tint:#e9d8fd; --wash:#faf5ff; }
+.standings-card { padding: 0; overflow: hidden; }
+.doc-head { background: var(--wash); padding: 20px 24px 0; border-bottom: 3px solid var(--deep); }
+.doc-org { display: flex; justify-content: space-between; align-items: flex-start; gap: 32px; }
+.doc-org img { height: 28px; width: auto; display: block; }
+.doc-comp { text-align: right; font-size: 12.5px; color: #56636d; line-height: 1.45; max-width: 520px; }
+.doc-comp b { display: block; font-weight: 500; color: var(--text-primary); }
+.doc-title { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 24px; padding: 14px 0; }
+.doc-group { font-size: 13px; font-weight: 500; color: var(--deep); margin-bottom: 4px; }
+.doc-disc { font-size: 26px; font-weight: 700; line-height: 1.05; letter-spacing: -0.01em; }
+.doc-cat { margin-top: 7px; font-size: 16px; }
+.doc-kind { text-align: right; font-size: 18px; font-weight: 500; }
+.doc-kind small { display: block; font-size: 12.5px; font-weight: 400; color: #56636d; margin-top: 2px; }
+.standings { width: 100%; table-layout: fixed; }
+.standings thead th { border-bottom: 1.5px solid var(--deep); }
+.standings td.place { background: var(--tint); color: var(--deep); font-weight: 700; font-size: 18px; text-align: center; border-bottom: 2px solid #fff; }
+.who-name { font-weight: 600; }
+.rating-doc { background: #fff; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.sheet-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; }
+.sheet-back { border: 0; background: transparent; color: var(--text-primary); font-size: 14px; font-weight: 600; }
+.rd-body { padding: 18px 24px 24px; }
+.doc-table { width: 100%; border-collapse: collapse; }
+.doc-table th { font-size: 12px; font-weight: 500; color: #56636d; text-align: left; padding: 0 8px 8px; border-bottom: 1.2px solid #13232e; background: #fff; }
+.doc-table td { padding: 8px; border-bottom: 1px solid #c7d2d9; vertical-align: middle; background: #fff; }
+.doc-table td.no { width: 52px; background: var(--tint); color: var(--deep); font-size: 22px; font-weight: 700; text-align: center; border-bottom: 2px solid #fff; }
+.doc-table td.num, .doc-table th.num { text-align: right; }
+.rd-block { margin-top: 22px; }
+.rd-block h2 { margin: 0 0 8px; font-size: 15px; font-weight: 700; }
+@media print {
+  .header, .side, footer, #overlay, #catalog, #event, #ratingScreen, .sheet-bar { display: none !important; }
+  .page { padding: 0 !important; max-width: none; }
+  .layout, .content, #rating, #ratingSheet { display: block !important; }
+  .rating-doc { border: 0; border-radius: 0; }
+  #ratingSheet { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+.standings th:nth-child(1), .standings td:nth-child(1) { width: 4.25rem; }
+.standings th:nth-child(2), .standings td:nth-child(2) { width: 8.5rem; }
+.standings th:nth-child(4), .standings td:nth-child(4) { width: 8.5rem; }
+.standings th:nth-child(5), .standings td:nth-child(5) { width: 5rem; }
+.standings th:nth-child(6), .standings td:nth-child(6) { width: 4.5rem; }
+.region-block { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.who-person + .who-person { margin-top: 8px; }
+.who-name { line-height: 1.35; }
+.who-org { margin-top: 2px; color: var(--text-secondary); font-size: 12px; line-height: 1.35; }
+.region { display: inline-flex; align-items: center; gap: 8px; }
+.region svg { width: 22px; height: 14px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+.empty { color: var(--text-tertiary); }
+.event-actions .msg { margin: 0; }
+.panel { background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px 20px; }
+.panel h1 { margin: 0 0 12px; font-size: 16px; font-weight: 700; }
+.chip { display: inline-block; margin-top: 8px; color: #2c5282; background: #ebf8ff; border-radius: 8px; padding: 6px 10px; font-size: 13px; font-weight: 600; }
+@media (max-width: 800px) {
+  .tabs, .user, .side { display: none; }
+  .grid { grid-template-columns: 1fr; }
+  .page { padding-inline: 12px; }
+  .event-layout, .event-info { grid-template-columns: 1fr; }
+  .steps { flex-direction: row; }
+  .steps button { width: 48px; }
+  .gallery, .templates { display: none; }
+  .c3, .c4, .c6, .c8 { grid-column: span 12; }
+}
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="bar">
+    <div class="start">
+      <img src="logo-full.svg" width="75" height="40" alt="Прыжки в воду">
+      <nav class="tabs" aria-label="Разделы">
+        <button type="button" data-screen="catalog" aria-current="page">Справочники</button>
+        <button type="button" disabled>Модерация</button>
+        <button type="button" disabled>Пользователи</button>
+        <button type="button" data-screen="event">Мероприятия</button>
+        <button type="button" disabled>Дашборд</button>
+        <button type="button" disabled>Загрузки</button>
+      </nav>
+    </div>
+    <div class="end">
+      <button class="locale" type="button" aria-label="Тема">☀</button>
+      <button class="locale" type="button">RU ▾</button>
+      <div class="user">Национальная Ф. А. <span class="avatar" aria-hidden="true">А</span></div>
+    </div>
+  </div>
+</header>
+
+<div class="page">
+  <div class="layout">
+    <aside class="side" id="side" aria-label="Справочники">
+      <ul>
+        <li>
+          <button class="group" type="button" aria-expanded="true"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg> ATE</button>
+          <ul>
+            <li><button class="item" type="button">Страны</button></li>
+            <li><button class="item" type="button">Федеральные округа</button></li>
+            <li><button class="item" type="button">Субъекты федерации</button></li>
+            <li><button class="item" type="button">Города</button></li>
+          </ul>
+        </li>
+        <li><button class="group" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M4 20V9l8-5 8 5v11h-5v-6H9v6H4z"/></svg> Организационная структура</button></li>
+        <li><button class="group" type="button" aria-expanded="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M7 2h10a2 2 0 0 1 2 2v2H5V4a2 2 0 0 1 2-2zm-2 6h14v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V8zm4 3v2h6v-2H9z"/></svg> Дисциплины и программы</button></li>
+        <li>
+          <button class="group" type="button" aria-expanded="true"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M5 4h10a3 3 0 0 1 3 3v13H8a3 3 0 0 0-3 3V4zm2 2v12.2A5 5 0 0 1 8 18h8V7a1 1 0 0 0-1-1H7z"/></svg> Квалификация и возрастные категории</button>
+          <ul>
+            <li><button class="item" type="button">Разряды / Звания</button></li>
+            <li><button class="item" type="button">Возрастные категории</button></li>
+            <li><button class="item" type="button">Категории судей</button></li>
+            <li><button class="item" type="button">Роли судей</button></li>
+            <li><button class="item" type="button">Категории тренеров</button></li>
+          </ul>
+        </li>
+        <li><button class="item top" type="button" id="leaguesLink" aria-current="page"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M7 3h10v2a5 5 0 0 1-4 4.9V12h3l1 7H7l1-7h3V9.9A5 5 0 0 1 7 5V3zm2 2v.2a3 3 0 0 0 2 2.8 3 3 0 0 0 2-2.8V5H9z"/></svg> Лиги</button></li>
+        <li><button class="item top" type="button"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M8 3h2l1 4h7v2h-1l-1 9H8L7 9H6V7h7L12 3H8z"/></svg> Штрафы</button></li>
+      </ul>
+    </aside>
+
+    <div class="content">
+      <section id="catalog">
+        <div class="tools">
+          <div class="tools-left">
+            <input class="search" id="search" type="search" placeholder="Поиск" aria-label="Поиск">
+            <select class="sort" id="sort" aria-label="Сортировать по">
+              <option value="">Сортировать по</option>
+              <option value="az">Название А–Я</option>
+              <option value="za">Название Я–А</option>
+            </select>
+            <span class="league-count" aria-label="Количество лиг"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M7 3h10v2a5 5 0 0 1-4 4.9V12h3l1 7H7l1-7h3V9.9A5 5 0 0 1 7 5V3zm2 2v.2a3 3 0 0 0 2 2.8 3 3 0 0 0 2-2.8V5H9z"/></svg><span id="leagueCountNum">3</span></span>
+          </div>
+          <div class="tools-right">
+            <button class="btn line compact" type="button">Фильтры</button>
+            <button class="btn solid compact" type="button" id="create">+ Создать</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="ui-table catalog-table">
+            <thead><tr><th>Название лиги</th><th>Возрастные категории</th><th></th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="event" class="hidden">
+        <div class="event-top">
+          <button class="back" type="button" aria-label="Назад"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg></button>
+          <h1>Всероссийские соревнования "Кубок Молодежи" (копия с прода) · Смоленск · 01.12.26 - 04.12.26 <span class="status">Опубликовано</span></h1>
+        </div>
+        <div class="event-layout">
+          <nav class="steps" aria-label="Шаги мероприятия">
+            <button type="button" aria-current="step">Ш1</button>
+            <button type="button">Ш2</button>
+            <button type="button">Ш3</button>
+            <button type="button">Р</button>
+            <button type="button">Д</button>
+          </nav>
+          <div class="event-info">
+            <aside class="gallery" aria-label="Галерея">
+              <h2>Галерея</h2>
+              <div class="g-sections">
+                <div class="g-section">
+                  <div class="g-label">Лого <button class="upload" type="button" aria-label="Загрузить лого"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M5 20h14v-2H5v2zm7-16-5.5 5.5h3.5V18h4v-8.5H19L12 4z"/></svg></button></div>
+                  <div class="tiles">
+                    <button class="tile" type="button"><img src="logos/mock-logo-1.svg" alt=""></button>
+                    <button class="tile" type="button"><img src="logos/mock-logo-2.svg" alt=""></button>
+                    <button class="tile" type="button"><img src="logos/mock-logo-3.svg" alt=""></button>
+                    <button class="tile" type="button"><img src="logos/mock-logo-4.svg" alt=""></button>
+                  </div>
+                </div>
+                <div class="g-section">
+                  <div class="g-label">Спонсоры <button class="upload" type="button" aria-label="Загрузить логотип спонсора"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M5 20h14v-2H5v2zm7-16-5.5 5.5h3.5V18h4v-8.5H19L12 4z"/></svg></button></div>
+                  <div class="tiles">
+                    <button class="tile" type="button"><img src="logos/mock-logo-5.svg" alt=""></button>
+                    <button class="tile" type="button"><img src="logos/mock-logo-6.svg" alt=""></button>
+                    <button class="tile" type="button"><img src="logos/mock-logo-7.svg" alt=""></button>
+                    <button class="tile" type="button"><img src="logos/mock-logo-8.svg" alt=""></button>
+                  </div>
+                </div>
+              </div>
+            </aside>
+
+            <form class="event-main" id="eventForm" novalidate>
+              <div class="event-bar">
+                <h2>Общие данные</h2>
+                <button class="clear" type="button">Очистить</button>
+              </div>
+              <div class="event-grid">
+                <div class="c12">
+                  <span class="caption">Вид мероприятия <span class="req">*</span></span>
+                  <div class="radios">
+                    <label><input type="radio" name="eventType" checked> Спортивные соревнования</label>
+                    <label><input type="radio" name="eventType"> Массовый спорт</label>
+                  </div>
+                  <p class="hint">От вида зависят возрастные категории на шаге 2. Для любительских стартов выберите «Массовый спорт».</p>
+                </div>
+
+                <div class="field c4"><label class="float">Уровень федерации <span class="req">*</span></label>
+                  <select id="fedLevel"><option>Общероссийская</option><option>Региональная</option><option>Международная</option></select>
+                </div>
+                <div class="field c8"><label class="float">Федерация <span class="req">*</span></label>
+                  <select><option>Общественная организация плавания, водного поло, синхронного плавания</option></select>
+                </div>
+
+                <div class="field c12"><label class="float">Название мероприятия <span class="req">*</span></label>
+                  <input type="text" value="Всероссийские соревнования &quot;Кубок Молодежи&quot; (копия с прода)">
+                </div>
+
+                <div class="field c12"><label class="float">ATE <span class="req">*</span></label>
+                  <select><option>Смоленск, Смоленская область, Центральный, Россия</option></select>
+                </div>
+
+                <div class="field c6" id="sportField"><label class="float">Объект спорта <span class="req">*</span></label>
+                  <select><option>Бассейн Спортивного комплекса «Федерация»</option></select>
+                </div>
+                <div class="field c6" id="leagueField"><label class="float">Лига</label>
+                  <div class="select-box" id="leagueBox" tabindex="0" role="combobox" aria-expanded="false" aria-controls="leagueMenu">
+                    <span class="pick placeholder">Не выбрана</span>
+                    <svg class="caret" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg>
+                  </div>
+                  <div class="menu hidden" id="leagueMenu"></div>
+                  <p id="regionalHint" class="hint hidden">В лигу входит только общероссийский старт.</p>
+                </div>
+
+                <div id="leagueExtra">
+                  <div class="field c6" id="typeField"><label class="float">Тип соревнования <span class="req hidden" id="typeReq">*</span></label>
+                    <div class="select-box" id="typeBox" tabindex="0" role="combobox" aria-expanded="false" aria-controls="typeMenu">
+                      <span class="pick placeholder">Выберите тип</span>
+                      <svg class="caret" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg>
+                    </div>
+                    <div class="menu hidden" id="typeMenu"></div>
+                    <p id="levelChip" class="hint hidden"></p>
+                  </div>
+                  <div class="field c6" id="markField"><label class="float">Старт лиги</label>
+                    <div class="select-box" id="markBox" tabindex="0" role="combobox" aria-expanded="false" aria-controls="markMenu">
+                      <span class="pick">Не отмечено</span>
+                      <svg class="caret" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg>
+                    </div>
+                    <div class="menu hidden" id="markMenu"></div>
+                  </div>
+                </div>
+
+                <div class="field date c3"><label class="float">Дата начала <span class="req">*</span></label>
+                  <input type="text" value="01.12.2026"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7zm-2 8h14v10H5V10z"/></svg>
+                </div>
+                <div class="field date c3"><label class="float">Дата окончания <span class="req">*</span></label>
+                  <input type="text" value="04.12.2026"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7zm-2 8h14v10H5V10z"/></svg>
+                </div>
+                <div class="field date c3"><label class="float">Дедлайн техзаявки <span class="req">*</span></label>
+                  <input type="text" value="30.11.2026"><svg class="ico" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2H7zm-2 8h14v10H5V10z"/></svg>
+                </div>
+                <div class="field c3"><label class="float">Часовой пояс <span class="req">*</span></label>
+                  <select><option>UTC+03:00 Европа/Москва</option></select>
+                </div>
+
+                <div class="field c6"><label class="float">Секретари</label>
+                  <div class="multi">
+                    <span class="tag">Смирнова Мария Валериевна<button type="button" aria-label="Убрать">×</button></span>
+                    <span class="tag">Буракова Дарья Сергеевна<button type="button" aria-label="Убрать">×</button></span>
+                    <span class="tag">Доброскок Дмитрий Михайлович<button type="button" aria-label="Убрать">×</button></span>
+                    <span class="tag">Лукьянова Юлия Игоревна<button type="button" aria-label="Убрать">×</button></span>
+                    <span class="tag">Бояркин Сергей Анатольевич<button type="button" aria-label="Убрать">×</button></span>
+                    <svg class="caret" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg>
+                  </div>
+                </div>
+                <div class="field c6"><label class="float">Судьи</label>
+                  <div class="multi">
+                    <span class="tag"><span class="chief">Главный</span>Гриднев Евгений Вадимович<button type="button" aria-label="Убрать">×</button></span>
+                    <span class="tag">Байбаков Дмитрий Александрович<button type="button" aria-label="Убрать">×</button></span>
+                    <span class="tag">Доброскок Дмитрий Михайлович<button type="button" aria-label="Убрать">×</button></span>
+                    <span class="tag">Смирнова Мария Валериевна<button type="button" aria-label="Убрать">×</button></span>
+                    <span class="tag">Бояркин Сергей Анатольевич<button type="button" aria-label="Убрать">×</button></span>
+                    <svg class="caret" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg>
+                  </div>
+                  <p class="hint">Первый судья — главный, остальные — помощники. Нажмите «Главный» у другого судьи, чтобы сменить главного.</p>
+                </div>
+
+                <div class="c12 event-actions">
+                  <p id="eventMsg" class="msg" role="status"></p>
+                  <button class="btn solid" type="submit" id="checkEvent">Сохранить</button>
+                </div>
+              </div>
+            </form>
+
+            <aside class="templates" aria-label="Шаблоны">
+              <h2>Шаблоны</h2>
+              <div class="templates-list">
+                <button class="template" type="button">Шаблон 1</button>
+                <button class="template" type="button">Шаблон 2</button>
+                <button class="template" type="button">Шаблон 3</button>
+                <button class="template" type="button">Шаблон 4</button>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <section id="rating" class="hidden" data-doc="individual">
+        <div id="ratingScreen">
+        <div class="event-top">
+          <button class="back" type="button" id="ratingBack" aria-label="К списку лиг"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg></button>
+          <h1 id="ratingTitle">Рейтинг</h1>
+        </div>
+        <div class="rating-bar">
+        <div class="rating-filters">
+          <div class="field" id="ratingDir">
+            <label class="float">Направление</label>
+            <div class="select-box" tabindex="0" role="combobox" aria-expanded="false">
+              <span class="pick"></span>
+              <svg class="caret" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg>
+            </div>
+            <div class="menu hidden"></div>
+          </div>
+          <div class="field" id="ratingDisc">
+            <label class="float">Дисциплина</label>
+            <div class="select-box" tabindex="0" role="combobox" aria-expanded="false">
+              <span class="pick"></span>
+              <svg class="caret" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg>
+            </div>
+            <div class="menu hidden"></div>
+          </div>
+          <div class="field" id="ratingAge">
+            <label class="float">Возрастная категория</label>
+            <div class="select-box" tabindex="0" role="combobox" aria-expanded="false">
+              <span class="pick"></span>
+              <svg class="caret" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg>
+            </div>
+            <div class="menu hidden"></div>
+          </div>
+        </div>
+          <div class="rating-actions">
+            <button class="print" type="button" id="printRating"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 3h10v4h2a2 2 0 0 1 2 2v7h-4v5H7v-5H3V9a2 2 0 0 1 2-2h2V3zm2 2v2h6V5H9zm0 12v2h6v-2H9zM5 9v5h2v-2h10v2h2V9H5z"/></svg>Печать</button>
+            <button class="pdf" type="button" id="exportPdf"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3a8 8 0 1 0 .01 16.01A8 8 0 0 0 12 3zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12zm-1 2h2v4.2l1.6-1.6L16 11l-4 4-4-4 1.4-1.4L11 11.2V7z"/></svg>Экспорт PDF</button>
+          </div>
+        </div>
+        <div class="table-wrap standings-card">
+          <header class="doc-head">
+            <div class="doc-org">
+              <img src="fvvsr-logo.png" alt="ФВВСР">
+              <div class="doc-comp"><b id="shComp">Кубок Молодёжи</b><span>Всероссийская федерация прыжков в воду</span></div>
+            </div>
+            <div class="doc-title">
+              <div>
+                <div class="doc-group" id="shGroup">Индивидуальные прыжки</div>
+                <div class="doc-disc" id="shDisc">Трамплин 3 м</div>
+                <div class="doc-cat" id="shCat"></div>
+              </div>
+              <div class="doc-kind">Рейтинг<small id="shCount"></small></div>
+            </div>
+          </header>
+          <table class="ui-table standings">
+            <thead id="ratingHead"><tr><th>Место</th><th>Регион</th><th id="ratingWho">ФИО</th><th>Дата рождения</th><th>Разряд</th><th class="num">Очки</th></tr></thead>
+            <tbody id="ratingBody"></tbody>
+          </table>
+        </div>
+        <div class="rating-block">
+          <h2>Старты в зачёте</h2>
+          <div class="table-wrap">
+            <table class="ui-table">
+              <thead><tr><th>Отметка</th><th>Мероприятие</th><th>Тип</th><th>Уровень</th></tr></thead>
+              <tbody id="ratingStarts"></tbody>
+            </table>
+          </div>
+        </div>
+        </div>
+        <div id="ratingSheet" class="rating-doc hidden">
+          <div class="sheet-bar">
+            <button class="sheet-back" type="button" id="sheetBack">← К рейтингу</button>
+            <div class="rating-actions">
+              <button class="print" type="button" id="sheetPrint"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M7 3h10v4h2a2 2 0 0 1 2 2v7h-4v5H7v-5H3V9a2 2 0 0 1 2-2h2V3zm2 2v2h6V5H9zm0 12v2h6v-2H9zM5 9v5h2v-2h10v2h2V9H5z"/></svg>Печать</button>
+              <button class="pdf" type="button" id="sheetPdf"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3a8 8 0 1 0 .01 16.01A8 8 0 0 0 12 3zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12zm-1 2h2v4.2l1.6-1.6L16 11l-4 4-4-4 1.4-1.4L11 11.2V7z"/></svg>Экспорт PDF</button>
+            </div>
+          </div>
+          <header class="doc-head">
+            <div class="doc-org">
+              <img src="fvvsr-logo.png" alt="ФВВСР">
+              <div class="doc-comp"><b id="rdComp">Кубок Молодёжи</b><span>Всероссийская федерация прыжков в воду</span></div>
+            </div>
+            <div class="doc-title">
+              <div>
+                <div class="doc-group" id="rdGroup">Индивидуальные прыжки</div>
+                <div class="doc-disc" id="rdDisc">Трамплин 3 м</div>
+                <div class="doc-cat" id="rdCat"></div>
+              </div>
+              <div class="doc-kind">Рейтинг<small id="rdCount"></small></div>
+            </div>
+          </header>
+          <div class="rd-body">
+            <table class="doc-table">
+              <thead id="rdHead"><tr><th>Место</th><th>Регион</th><th id="rdWho">ФИО</th><th>Дата рождения</th><th>Разряд</th><th class="num">Очки</th></tr></thead>
+              <tbody id="rdBody"></tbody>
+            </table>
+            <div class="rd-block">
+              <h2>Старты в зачёте</h2>
+              <table class="doc-table">
+                <thead><tr><th>Отметка</th><th>Мероприятие</th><th>Тип</th><th>Уровень</th></tr></thead>
+                <tbody id="rdStarts"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<footer class="footer">
+  <a href="#">Политика конфиденциальности</a>
+  <a href="#">История изменений</a>
+</footer>
+
+<div id="overlay" class="hidden">
+  <div class="backdrop" id="backdrop"></div>
+  <aside class="drawer" role="dialog" aria-labelledby="drawerTitle">
+    <header>
+      <h2 id="drawerTitle">Редактировать лигу</h2>
+      <button class="drawer-rating hidden" type="button" id="drawerRating">Рейтинг</button>
+      <button class="x" type="button" id="close" aria-label="Закрыть"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M6.7 5.3 12 10.6l5.3-5.3 1.4 1.4L13.4 12l5.3 5.3-1.4 1.4L12 13.4l-5.3 5.3-1.4-1.4L10.6 12 5.3 6.7l1.4-1.4z"/></svg></button>
+    </header>
+    <form class="body" id="leagueForm">
+      <div class="field"><label class="float">Название на русском <span class="req">*</span></label><input id="ruName" type="text" required></div>
+      <div class="field"><label class="float">Название на английском <span class="req">*</span></label><input id="enName" type="text" required></div>
+      <div class="field" id="dirField">
+        <label class="float">Направление <span class="req">*</span></label>
+        <div class="select-box" id="dirBox" tabindex="0" role="combobox" aria-expanded="false" aria-controls="dirMenu">
+          <span class="pick" id="dirPick">Индивидуальные</span>
+          <svg class="caret" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg>
+        </div>
+        <div class="menu hidden" id="dirMenu"></div>
+      </div>
+      <div class="field" id="ageField">
+        <label class="float">Возрастные категории <span class="req">*</span></label>
+        <div class="select-box" id="ageBox" tabindex="0" role="combobox" aria-expanded="false" aria-controls="ageMenu">
+          <div class="chips" id="ageChips"></div>
+          <span class="caret" aria-hidden="true">▾</span>
+        </div>
+        <div class="menu hidden" id="ageMenu"></div>
+      </div>
+      <div class="field" id="discField">
+        <label class="float">Дисциплины <span class="req">*</span></label>
+        <div class="select-box" id="discBox" tabindex="0" role="combobox" aria-expanded="false" aria-controls="discMenu">
+          <div class="chips" id="discChips"></div>
+          <span class="caret" aria-hidden="true">▾</span>
+        </div>
+        <div class="menu hidden" id="discMenu"></div>
+      </div>
+      <div id="levels"></div>
+      <p id="leagueMsg" class="msg" role="status"></p>
+    </form>
+    <footer>
+      <button class="btn solid wide" type="submit" form="leagueForm">Сохранить</button>
+      <button class="btn line wide" type="button" id="cancel">Отмена</button>
+    </footer>
+  </aside>
+</div>
+
+<script>
+const LEVELS = [
+  { n: 1, title: "Чемпионат России, Первенство России, Юность России", rows: 12 },
+  { n: 2, title: "Кубок России", rows: 12 },
+  { n: 3, title: "Другие всероссийские соревнования", rows: 6 }
+];
+function blankPoints() {
+  return LEVELS.map(level => Array.from({ length: level.rows }, () => ""));
+}
+const DIRECTIONS = [
+  { id: "individual", label: "Индивидуальные", subject: "ФИО", group: "Индивидуальные прыжки" },
+  { id: "synchro", label: "Синхронные", subject: "Пара", group: "Синхронные прыжки" },
+  { id: "team", label: "Командные", subject: "ФИО", group: "Командные соревнования" }
+];
+const CATALOG = {
+  individual: {
+    disciplines: ["Трамплин 1 м", "Трамплин 3 м", "Вышка 5 м", "Вышка 7,5 м", "Вышка 10 м"],
+    ages: ["Юниорки 14–15 лет", "Юниоры 14–15 лет", "Юниорки 16–18 лет", "Юниоры 16–18 лет", "Девушки 10–11 лет", "Девушки 12–13 лет", "Юноши 10–11 лет", "Юноши 12–13 лет", "Женщины", "Мужчины"]
+  },
+  synchro: {
+    disciplines: ["Трамплин 1 м", "Трамплин 3 м", "Вышка 5 м", "Вышка 7,5 м", "Вышка 10 м"],
+    ages: ["Юниорки 14–18 лет", "Юниоры 14–18 лет", "Женщины", "Мужчины"]
+  },
+  team: {
+    disciplines: ["Командные прыжки"],
+    ages: ["Мужчины и женщины"]
+  }
+};
+function emptySlices() {
+  return {
+    individual: { ages: [], disciplines: [] },
+    synchro: { ages: [], disciplines: [] },
+    team: { ages: [], disciplines: [] }
+  };
+}
+const LEAGUES = [
+  {
+    name: "Кубок Молодёжи", en: "Youth Cup",
+    slices: {
+      individual: {
+        ages: ["Юниорки 14–15 лет", "Юниоры 16–18 лет", "Юниорки 16–18 лет", "Юниоры 14–15 лет"],
+        disciplines: ["Трамплин 1 м", "Трамплин 3 м", "Вышка 5 м", "Вышка 7,5 м", "Вышка 10 м"]
+      },
+      synchro: {
+        ages: ["Юниорки 14–18 лет", "Юниоры 14–18 лет"],
+        disciplines: ["Трамплин 1 м", "Трамплин 3 м", "Вышка 5 м", "Вышка 7,5 м", "Вышка 10 м"]
+      },
+      team: {
+        ages: ["Мужчины и женщины"],
+        disciplines: ["Командные прыжки"]
+      }
+    },
+    points: [
+      ["100", "80", "70", "60", "55", "50", "45", "40", "36", "32", "28", "24"],
+      ["80", "64", "56", "48", "44", "40", "36", "32", "28", "24", "20", "16"],
+      ["40", "32", "26", "20", "14", "10"]
+    ]
+  },
+  {
+    name: "Лига Юных Чемпионов", en: "Young Champions League",
+    slices: {
+      ...emptySlices(),
+      individual: {
+        ages: ["Девушки 10–11 лет", "Девушки 12–13 лет", "Юноши 10–11 лет", "Юноши 12–13 лет"],
+        disciplines: ["Трамплин 1 м"]
+      }
+    },
+    points: blankPoints()
+  },
+  {
+    name: "Суперфинал", en: "Superfinal",
+    slices: {
+      ...emptySlices(),
+      individual: {
+        ages: ["Женщины", "Мужчины"],
+        disciplines: ["Вышка 10 м"]
+      }
+    },
+    points: blankPoints()
+  }
+];
+const OPTIONS = { ages: CATALOG.individual.ages, disciplines: CATALOG.individual.disciplines };
+const selected = { ages: new Set(), disciplines: new Set() };
+let activeDir = "individual";
+function leagueAges(league) {
+  const seen = [];
+  DIRECTIONS.forEach(dir => (league.slices?.[dir.id]?.ages || []).forEach(age => {
+    if (!seen.includes(age)) seen.push(age);
+  }));
+  return seen;
+}
+function commitSlice() {
+  if (!editing) return;
+  editing.slices[activeDir] = { ages: [...selected.ages], disciplines: [...selected.disciplines] };
+}
+function loadSlice(dir) {
+  activeDir = dir;
+  const fixed = CATALOG[dir].ages.length === 1 && CATALOG[dir].disciplines.length === 1;
+  const slice = editing.slices[dir] || { ages: [], disciplines: [] };
+  selected.ages = new Set(fixed ? CATALOG[dir].ages : slice.ages);
+  selected.disciplines = new Set(fixed ? CATALOG[dir].disciplines : slice.disciplines);
+  OPTIONS.ages = CATALOG[dir].ages;
+  OPTIONS.disciplines = CATALOG[dir].disciplines;
+  ["ageBox", "discBox"].forEach(id => {
+    const box = document.getElementById(id);
+    box.setAttribute("aria-disabled", fixed ? "true" : "false");
+    box.tabIndex = fixed ? -1 : 0;
+  });
+  document.getElementById("ageMenu").classList.add("hidden");
+  document.getElementById("discMenu").classList.add("hidden");
+  document.querySelector("#ageField .float").innerHTML = `${fixed ? "Возрастная категория" : "Возрастные категории"} <span class="req">*</span>`;
+  document.querySelector("#discField .float").innerHTML = `${fixed ? "Дисциплина" : "Дисциплины"} <span class="req">*</span>`;
+  document.getElementById("dirPick").textContent = DIRECTIONS.find(item => item.id === dir).label;
+  paintSelect("ages", "ageChips", "ageMenu");
+  paintSelect("disciplines", "discChips", "discMenu");
+  document.querySelectorAll("#dirMenu button").forEach(button => {
+    button.setAttribute("aria-checked", String(button.dataset.value === dir));
+  });
+}
+let editing = null;
+let editPoints = blankPoints();
+function fitChips(chips) {
+  chips.querySelector(".more")?.remove();
+  const tags = [...chips.querySelectorAll(".tag")];
+  tags.forEach(tag => tag.classList.remove("hidden"));
+  if (!tags.length) return;
+  const max = chips.clientWidth;
+  if (!max) return;
+  let used = 0;
+  let hideFrom = tags.length;
+  for (let i = 0; i < tags.length; i++) {
+    const width = tags[i].offsetWidth + 4;
+    const reserve = i < tags.length - 1 ? 36 : 0;
+    if (used + width + reserve > max) {
+      hideFrom = i;
+      break;
+    }
+    used += width;
+  }
+  if (hideFrom >= tags.length) return;
+  tags.slice(hideFrom).forEach(tag => tag.classList.add("hidden"));
+  const more = document.createElement("span");
+  more.className = "tag more";
+  more.textContent = `+${tags.length - hideFrom}`;
+  chips.append(more);
+}
+function paintSelect(key, chipsId, menuId) {
+  const chips = document.getElementById(chipsId);
+  const menu = document.getElementById(menuId);
+  const box = document.getElementById(key === "ages" ? "ageBox" : "discBox");
+  if (box.getAttribute("aria-disabled") === "true") {
+    chips.innerHTML = `<span class="fixed-value">${[...selected[key]].join(", ")}</span>`;
+    menu.innerHTML = "";
+    return;
+  }
+  chips.innerHTML = [...selected[key]].map(name =>
+    `<span class="tag">${name}<button type="button" data-value="${name}" aria-label="Убрать ${name}">×</button></span>`
+  ).join("");
+  fitChips(chips);
+  menu.innerHTML = OPTIONS[key].map(name =>
+    `<button type="button" data-value="${name}" aria-checked="${selected[key].has(name)}">${name}</button>`
+  ).join("");
+  chips.querySelectorAll("button").forEach(btn => btn.onclick = (e) => {
+    e.stopPropagation();
+    selected[key].delete(btn.dataset.value);
+    paintSelect(key, chipsId, menuId);
+  });
+  menu.querySelectorAll("button").forEach(btn => btn.onclick = (e) => {
+    e.stopPropagation();
+    const name = btn.dataset.value;
+    if (selected[key].has(name)) selected[key].delete(name);
+    else selected[key].add(name);
+    paintSelect(key, chipsId, menuId);
+  });
+}
+function bindSelect(boxId, menuId) {
+  const box = document.getElementById(boxId);
+  const menu = document.getElementById(menuId);
+  box.onclick = (e) => {
+    if (box.getAttribute("aria-disabled") === "true") return;
+    e.stopPropagation();
+    if (e.target.closest(".tag button")) return;
+    const open = menu.classList.toggle("hidden");
+    box.setAttribute("aria-expanded", String(!open));
+  };
+}
+paintSelect("ages", "ageChips", "ageMenu");
+paintSelect("disciplines", "discChips", "discMenu");
+bindSelect("ageBox", "ageMenu");
+bindSelect("discBox", "discMenu");
+function paintDirMenu() {
+  const menu = document.getElementById("dirMenu");
+  menu.innerHTML = DIRECTIONS.map(item =>
+    `<button type="button" data-value="${item.id}" aria-checked="${item.id === activeDir}">${item.label}</button>`
+  ).join("");
+  menu.querySelectorAll("button").forEach(button => button.onclick = (event) => {
+    event.stopPropagation();
+    commitSlice();
+    loadSlice(button.dataset.value);
+    menu.classList.add("hidden");
+    document.getElementById("dirBox").setAttribute("aria-expanded", "false");
+  });
+}
+paintDirMenu();
+document.getElementById("dirBox").onclick = (event) => {
+  event.stopPropagation();
+  const menu = document.getElementById("dirMenu");
+  const open = menu.classList.toggle("hidden");
+  document.getElementById("dirBox").setAttribute("aria-expanded", String(!open));
+};
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("#ageField")) document.getElementById("ageMenu").classList.add("hidden");
+  if (!e.target.closest("#discField")) document.getElementById("discMenu").classList.add("hidden");
+  if (!e.target.closest("#dirField")) document.getElementById("dirMenu").classList.add("hidden");
+  if (!e.target.closest(".field.open")) closeEventMenus();
+});
+function paintRows() {
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  const dir = document.getElementById("sort").value;
+  let list = LEAGUES.filter(l => l.name.toLowerCase().includes(q));
+  if (dir === "az") list = [...list].sort((a, b) => a.name.localeCompare(b.name, "ru"));
+  if (dir === "za") list = [...list].sort((a, b) => b.name.localeCompare(a.name, "ru"));
+  document.getElementById("rows").innerHTML = list.map(l =>
+    `<tr data-name="${l.name}"><td>${l.name}</td><td>${leagueAges(l).join(", ")}</td><td class="row-actions"><button class="row-rating" type="button">Рейтинг</button><button class="trash" type="button" aria-label="Удалить"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10 3h3v1h-1v9l-1 1H5l-1-1V4H3V3h3V2a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1zM9 2H7v1h2V2zM5 5v8h6V5H5z"/></svg></button></td></tr>`
+  ).join("");
+  document.getElementById("leagueCountNum").textContent = String(list.length);
+  document.querySelectorAll("#rows tr").forEach(tr => tr.onclick = () => openLeague(tr.dataset.name));
+  document.querySelectorAll("#rows .row-rating").forEach(button => button.onclick = (event) => {
+    event.stopPropagation();
+    openRating(button.closest("tr").dataset.name);
+  });
+  document.querySelectorAll("#rows .trash").forEach(b => b.onclick = (e) => e.stopPropagation());
+}
+document.getElementById("search").oninput = paintRows;
+document.getElementById("sort").onchange = paintRows;
+paintRows();
+
+function paintLevels() {
+  const root = document.getElementById("levels");
+  root.innerHTML = "";
+  LEVELS.forEach((level, i) => {
+    const box = document.createElement("div");
+    box.className = "level";
+    box.innerHTML = `<button type="button" aria-expanded="${i === 0}"><span>Уровень ${level.n} · ${level.title}</span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5H7z"/></svg></button><div class="inner${i === 0 ? "" : " hidden"}"><table><thead><tr><th>Место</th><th>Очки</th><th></th></tr></thead><tbody></tbody></table><button type="button" class="btn line add">Добавить место</button></div>`;
+    const body = box.querySelector("tbody");
+    const inner = box.querySelector(".inner");
+    box.querySelector("button").onclick = () => {
+      const open = inner.classList.toggle("hidden");
+      box.querySelector("button").setAttribute("aria-expanded", String(!open));
+    };
+    editPoints[i].forEach((value, place) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${place + 1}</td><td><input type="number" min="0" step="1" inputmode="numeric" placeholder="Очки" aria-label="Очки за ${place + 1} место" value="${value}"></td><td><button class="trash" type="button" aria-label="Удалить место"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10 3h3v1h-1v9l-1 1H5l-1-1V4H3V3h3V2a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1zM9 2H7v1h2V2zM5 5v8h6V5H5z"/></svg></button></td>`;
+      tr.querySelector("input").oninput = (e) => { editPoints[i][place] = e.target.value; e.target.classList.remove("bad"); };
+      tr.querySelector("button").onclick = () => { editPoints[i].splice(place, 1); paintLevels(); };
+      body.append(tr);
+    });
+    box.querySelector(".add").onclick = () => { editPoints[i].push(""); paintLevels(); };
+    root.append(box);
+  });
+}
+paintLevels();
+
+function openLeague(name) {
+  const found = LEAGUES.find(league => league.name === name);
+  editing = found || { name: "", en: "", slices: emptySlices(), points: blankPoints(), isNew: true };
+  if (!editing.slices) editing.slices = emptySlices();
+  editPoints = editing.points.map(row => row.slice());
+  document.getElementById("drawerTitle").textContent = found ? "Редактировать лигу" : "Добавить лигу";
+  document.getElementById("drawerRating").classList.toggle("hidden", !found);
+  document.getElementById("ruName").value = editing.name;
+  document.getElementById("enName").value = editing.en;
+  document.getElementById("leagueMsg").textContent = "";
+  const firstFilled = DIRECTIONS.find(dir => (editing.slices[dir.id]?.disciplines || []).length) || DIRECTIONS[0];
+  loadSlice(firstFilled.id);
+  paintLevels();
+  document.getElementById("overlay").classList.remove("hidden");
+  fitChips(document.getElementById("ageChips"));
+  fitChips(document.getElementById("discChips"));
+}
+function closeLeague() { document.getElementById("overlay").classList.add("hidden"); }
+document.getElementById("create").onclick = () => openLeague("");
+document.getElementById("close").onclick = closeLeague;
+document.getElementById("cancel").onclick = closeLeague;
+document.getElementById("backdrop").onclick = closeLeague;
+document.getElementById("leaguesLink").onclick = () => show("catalog");
+document.getElementById("drawerRating").onclick = () => {
+  const name = editing && editing.name;
+  if (!name) return;
+  closeLeague();
+  openRating(name);
+};
+
+document.getElementById("leagueForm").onsubmit = (e) => {
+  e.preventDefault();
+  const msg = document.getElementById("leagueMsg");
+  commitSlice();
+  const partial = DIRECTIONS.find(dir => {
+    const slice = editing.slices[dir.id];
+    return (slice.ages.length === 0) !== (slice.disciplines.length === 0);
+  });
+  const filled = DIRECTIONS.some(dir => editing.slices[dir.id].ages.length && editing.slices[dir.id].disciplines.length);
+  if (partial) {
+    loadSlice(partial.id);
+    msg.className = "msg err";
+    msg.textContent = "В выбранном направлении нужны и дисциплины, и возрастные категории.";
+    return;
+  }
+  if (!filled) {
+    msg.className = "msg err";
+    msg.textContent = "Выберите направление и заполните дисциплины с возрастными категориями.";
+    return;
+  }
+  let missing = false;
+  document.querySelectorAll("#levels input").forEach(input => {
+    const empty = input.value === "" || Number(input.value) < 0;
+    input.classList.toggle("bad", empty);
+    missing = missing || empty;
+  });
+  if (missing) { msg.className = "msg err"; msg.textContent = "Введите очки за каждое место."; return; }
+  const previous = editing.name;
+  editing.name = document.getElementById("ruName").value.trim();
+  editing.en = document.getElementById("enName").value.trim();
+  editing.points = editPoints.map(row => row.slice());
+  if (editing.isNew) { delete editing.isNew; LEAGUES.push(editing); }
+  paintRows();
+  const ratingOpen = !document.getElementById("rating").classList.contains("hidden");
+  if (ratingOpen && (ratingLeague === previous || ratingLeague === editing.name)) openRating(editing.name);
+  msg.className = "msg ok";
+  msg.textContent = "Сохранено в макете. Рейтинг этой лиги считает очки отсюда.";
+};
+
+function closeEventMenus() {
+  document.querySelectorAll(".field.open").forEach(field => {
+    field.classList.remove("open");
+    field.querySelector(".menu")?.classList.add("hidden");
+    field.querySelector(".select-box")?.setAttribute("aria-expanded", "false");
+  });
+}
+function singleSelect(fieldId, initialOptions, onChange) {
+  const field = document.getElementById(fieldId);
+  const box = field.querySelector(".select-box");
+  const menu = field.querySelector(".menu");
+  const pick = field.querySelector(".pick");
+  let options = initialOptions;
+  let value = "";
+  function paint() {
+    const current = options.find(option => option.value === value) || options[0];
+    pick.textContent = current ? current.label : "—";
+    pick.classList.toggle("placeholder", !current || Boolean(current.muted));
+    menu.replaceChildren();
+    options.forEach(option => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = option.label;
+      button.setAttribute("aria-checked", String(option.value === value));
+      button.onclick = (event) => {
+        event.stopPropagation();
+        value = option.value;
+        closeEventMenus();
+        paint();
+        onChange(value);
+      };
+      menu.appendChild(button);
+    });
+  }
+  box.onclick = (event) => {
+    if (box.getAttribute("aria-disabled") === "true") return;
+    event.stopPropagation();
+    const willOpen = menu.classList.contains("hidden");
+    closeEventMenus();
+    if (willOpen) {
+      field.classList.add("open");
+      menu.classList.remove("hidden");
+      box.setAttribute("aria-expanded", "true");
+    }
+  };
+  paint();
+  return {
+    get value() { return value; },
+    set value(next) { value = next; paint(); },
+    get level() { return (options.find(option => option.value === value) || {}).level || ""; },
+    setOptions(next) {
+      options = next;
+      if (!options.some(option => option.value === value)) value = options[0] ? options[0].value : "";
+      paint();
+    },
+    set disabled(next) {
+      box.setAttribute("aria-disabled", next ? "true" : "false");
+      box.tabIndex = next ? -1 : 0;
+      if (next) closeEventMenus();
+    }
+  };
+}
+const fed = document.getElementById("fedLevel");
+const leagueCtrl = singleSelect("leagueField", [
+  { value: "", label: "Не выбрана", muted: true },
+  ...LEAGUES.map(league => ({ value: league.name, label: league.name }))
+], () => syncEvent());
+const typeCtrl = singleSelect("typeField", [
+  { value: "", label: "Выберите тип", muted: true },
+  { value: "chr", label: "Чемпионат России", level: "1" },
+  { value: "per", label: "Первенство России", level: "1" },
+  { value: "yun", label: "Юность России", level: "1" },
+  { value: "cup", label: "Кубок России", level: "2" },
+  { value: "other", label: "Другие всероссийские соревнования", level: "3" }
+], () => syncEvent());
+singleSelect("markField", [
+  { value: "", label: "Не отмечено" },
+  { value: "main", label: "Основной старт" },
+  { value: "final", label: "Финал" }
+], () => {});
+function syncEvent() {
+  const blocked = fed.value !== "Общероссийская";
+  leagueCtrl.disabled = blocked;
+  if (blocked) leagueCtrl.value = "";
+  document.getElementById("regionalHint").classList.toggle("hidden", !blocked);
+  document.getElementById("leagueExtra").classList.toggle("hidden", blocked);
+  document.getElementById("typeReq").classList.toggle("hidden", blocked || !leagueCtrl.value);
+  const level = typeCtrl.level;
+  const chip = document.getElementById("levelChip");
+  chip.classList.toggle("hidden", blocked || !level);
+  chip.textContent = level ? `Очки берутся из уровня ${level}` : "";
+}
+fed.onchange = syncEvent;
+syncEvent();
+document.getElementById("eventForm").onsubmit = (e) => {
+  e.preventDefault();
+  const msg = document.getElementById("eventMsg");
+  if (leagueCtrl.value && !typeCtrl.value) { msg.className = "msg err"; msg.textContent = "Выберите тип соревнования."; return; }
+  msg.className = "msg ok";
+  msg.textContent = leagueCtrl.value ? "Шаг проверен в макете." : "Лига не выбрана: старт в рейтинг не идёт.";
+};
+
+function show(screen) {
+  document.getElementById("catalog").classList.toggle("hidden", screen !== "catalog");
+  document.getElementById("event").classList.toggle("hidden", screen !== "event");
+  document.getElementById("rating").classList.toggle("hidden", screen !== "rating");
+  document.getElementById("side").classList.toggle("hidden", screen !== "catalog" && screen !== "rating");
+  const tab = screen === "rating" ? "catalog" : screen;
+  document.querySelectorAll(".tabs button[data-screen]").forEach(b => {
+    if (b.dataset.screen === tab) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
+  if (screen !== "catalog") closeLeague();
+}
+document.querySelectorAll(".tabs button[data-screen]").forEach(b => b.onclick = () => show(b.dataset.screen));
+document.querySelectorAll(".side .group").forEach(btn => {
+  const list = btn.nextElementSibling;
+  if (!list) return;
+  btn.onclick = () => {
+    const open = list.classList.toggle("hidden");
+    btn.setAttribute("aria-expanded", String(!open));
+  };
+});
+
+const COUNTED = {
+  "Кубок Молодёжи": [
+    { mark: "Основной старт", name: "Первенство России", type: "Первенство России", level: 1 },
+    { mark: "Не отмечено", name: "Кубок Молодёжи, Казань", type: "Другие всероссийские", level: 3 },
+    { mark: "Не отмечено", name: "Кубок Молодёжи, Смоленск", type: "Другие всероссийские", level: 3 },
+    { mark: "Не отмечено", name: "Юность России", type: "Юность России", level: 1 },
+    { mark: "Не отмечено", name: "Кубок Молодёжи, Пенза", type: "Другие всероссийские", level: 3 },
+    { mark: "Не отмечено", name: "Кубок Молодёжи, Сочи", type: "Другие всероссийские", level: 3 },
+    { mark: "Финал", name: "Кубок России", type: "Кубок России", level: 2 }
+  ]
+};
+const PLACES = {
+  "Кубок Молодёжи": {
+    "individual|Трамплин 3 м|Юниорки 14–15 лет": [
+      ["Иванова Анна Сергеевна", "Москва", "31.05.2009", "МС", "ГБУ ДО «МГФСО»", [1, 2, 1, 2, 1, 3, 1]],
+      ["Петрова Мария Александровна", "Санкт-Петербург", "01.07.2008", "МС", "ГБУ ДО «СШОР по прыжкам в воду Санкт-Петербурга»", [2, 1, 2, 1, 3, 2, 2]],
+      ["Сидорова Елена Дмитриевна", "Татарстан", "08.08.2009", "МС", "ГБУ ДО РТ «СШОР „Акватика“»", [3, 3, 4, 3, 2, 1, 3]],
+      ["Козлова Ольга Игоревна", "Краснодарский край", "13.08.2009", "КМС", "ГБУ КК «СШОР по водным видам спорта»", [4, 4, 3, 5, 4, 4, 4]],
+      ["Смирнова Мария Павловна", "Смоленск", "21.09.2008", "КМС", "СОГБУ «СШОР по прыжкам в воду»", [5, 5, 5, 4, 6, 5, 5]],
+      ["Орлова Дарья Николаевна", "Московская область", "13.12.2009", "I", "МБУ СШОР по водным видам спорта «Электросталь»", [6, 6, 6, 6, 5, 6, 6]]
+    ],
+    "individual|Трамплин 1 м|Юниоры 14–15 лет": [
+      ["Волков Илья Андреевич", "Москва", "16.07.2009", "МС", "ГБУ ДО «МГФСО»", [2, 1, 2, 1, 2, 1, 1]],
+      ["Морозов Артём Сергеевич", "Санкт-Петербург", "02.04.2008", "МС", "ГБУ ДО «СШОР Комета»", [1, 2, 1, 3, 1, 2, 4]],
+      ["Соколов Никита Владимирович", "Татарстан", "11.03.2009", "КМС", "ГАУ ДО РТ «СШОР по водным видам спорта»", [3, 3, 3, 2, 4, 3, 2]],
+      ["Лебедев Павел Олегович", "Краснодарский край", "19.11.2008", "I", "ГБУ КК «СШОР по прыжкам в воду»", [4, 4, 5, 4, 3, 4, 3]]
+    ],
+    "synchro|Трамплин 3 м|Юниорки 14–18 лет": [
+      ["Иванова Анна Сергеевна / Петрова Мария Александровна", "Москва", "31.05.2009 / 01.07.2008", "МС / МС", "ГБУ ДО «МГФСО» / ГБУ ДО «СШОР по прыжкам в воду Санкт-Петербурга»", [1, 1, 2, 1, 2, 1, 1]],
+      ["Сидорова Елена Дмитриевна / Козлова Ольга Игоревна", "Татарстан", "08.08.2009 / 13.08.2009", "МС / КМС", "ГБУ ДО РТ «СШОР „Акватика“» / ГБУ КК «СШОР по водным видам спорта»", [2, 2, 1, 2, 1, 3, 2]],
+      ["Смирнова Мария Павловна / Орлова Дарья Николаевна", "Смоленск", "21.09.2008 / 13.12.2009", "КМС / I", "СОГБУ «СШОР по прыжкам в воду» / МБУ СШОР по водным видам спорта «Электросталь»", [3, 3, 3, 3, 3, 2, 3]]
+    ],
+    "team|Командные прыжки|Мужчины и женщины": [
+      { members: [
+        { name: "Петрова Мария Александровна", region: "Санкт-Петербург", born: "01.07.2008", rank: "МС", org: "ГБУ ДО «СШОР по прыжкам в воду Санкт-Петербурга»" },
+        { name: "Морозов Артём Сергеевич", region: "Санкт-Петербург", born: "02.04.2008", rank: "МС", org: "ГБУ ДО «СШОР Комета»" },
+        { name: "Волков Илья Андреевич", region: "Москва", born: "16.07.2009", rank: "КМС", org: "ГБУ ДО «МГФСО»" },
+        { name: "Сидорова Елена Дмитриевна", region: "Татарстан", born: "08.08.2009", rank: "I", org: "ГБУ ДО РТ «СШОР „Акватика“»" }
+      ], places: [2, 1, 2, 2, 1, 3, 2] },
+      { members: [
+        { name: "Лебедев Павел Олегович", region: "Санкт-Петербург", born: "19.11.2008", rank: "КМС", org: "ГБУ ДО «СШОР Комета»" },
+        { name: "Козлова Ольга Игоревна", region: "Краснодарский край", born: "13.08.2009", rank: "КМС", org: "ГБУ КК «СШОР по водным видам спорта»" },
+        { name: "Смирнова Мария Павловна", region: "Смоленск", born: "21.09.2008", rank: "I", org: "СОГБУ «СШОР по прыжкам в воду»" },
+        { name: "Орлова Дарья Николаевна", region: "Московская область", born: "13.12.2009", rank: "I", org: "МБУ СШОР по водным видам спорта «Электросталь»" }
+      ], places: [1, 2, 1, 1, 2, 1, 1] },
+      { members: [
+        { name: "Иванова Анна Сергеевна", region: "Москва", born: "31.05.2009", rank: "МС", org: "ГБУ ДО «МГФСО»" },
+        { name: "Соколов Никита Владимирович", region: "Татарстан", born: "11.03.2009", rank: "МС", org: "ГАУ ДО РТ «СШОР по водным видам спорта»" },
+        { name: "Петрова Мария Александровна", region: "Санкт-Петербург", born: "01.07.2008", rank: "КМС", org: "ГБУ ДО «СШОР по прыжкам в воду Санкт-Петербурга»" },
+        { name: "Волков Илья Андреевич", region: "Москва", born: "16.07.2009", rank: "I", org: "ГБУ ДО «МГФСО»" }
+      ], places: [3, 3, 4, 3, 3, 2, 4] },
+      { members: [
+        { name: "Сидорова Елена Дмитриевна", region: "Татарстан", born: "08.08.2009", rank: "МС", org: "ГБУ ДО РТ «СШОР „Акватика“»" },
+        { name: "Козлова Ольга Игоревна", region: "Краснодарский край", born: "13.08.2009", rank: "КМС", org: "ГБУ КК «СШОР по водным видам спорта»" },
+        { name: "Лебедев Павел Олегович", region: "Санкт-Петербург", born: "19.11.2008", rank: "I", org: "ГБУ ДО «СШОР Комета»" },
+        { name: "Морозов Артём Сергеевич", region: "Санкт-Петербург", born: "02.04.2008", rank: "МС", org: "ГБУ ДО «СШОР Комета»" }
+      ], places: [4, 4, 3, 4, 4, 4, 3] }
+    ]
+  }
+};
+const REGIONS = {
+  "Москва": "МСК",
+  "Санкт-Петербург": "СПБ",
+  "Татарстан": "ТАТ",
+  "Краснодарский край": "КРД",
+  "Смоленск": "СМО",
+  "Московская область": "МОС"
+};
+const FLAGS = {
+  "МСК": `<svg viewBox="0 0 22 14" aria-hidden="true"><rect width="22" height="14" fill="#d32f2f"/><circle cx="11" cy="7" r="3.1" fill="#fff"/><path fill="#1565c0" d="M9.4 8.4 11 5.1l1.6 3.3z"/></svg>`,
+  "МОС": `<svg viewBox="0 0 22 14" aria-hidden="true"><rect width="22" height="14" fill="#d32f2f"/><rect width="4" height="14" fill="#1565c0"/><circle cx="13" cy="7" r="2.6" fill="#fff"/></svg>`,
+  "СПБ": `<svg viewBox="0 0 22 14" aria-hidden="true"><rect width="22" height="14" fill="#b71c1c"/><path fill="#fff" d="M6 3h1.2v8H6zM15 3h1.2v8H15z"/><circle cx="6.6" cy="4" r="1.3" fill="none" stroke="#fff" stroke-width="0.8"/><circle cx="15.6" cy="4" r="1.3" fill="none" stroke="#fff" stroke-width="0.8"/></svg>`,
+  "ТАТ": `<svg viewBox="0 0 22 14" aria-hidden="true"><rect width="22" height="4.67" fill="#2e7d32"/><rect y="4.67" width="22" height="4.66" fill="#fff"/><rect y="9.33" width="22" height="4.67" fill="#c62828"/></svg>`,
+  "КРД": `<svg viewBox="0 0 22 14" aria-hidden="true"><rect width="22" height="4.67" fill="#1565c0"/><rect y="4.67" width="22" height="4.66" fill="#ad1457"/><rect y="9.33" width="22" height="4.67" fill="#2e7d32"/></svg>`,
+  "СМО": `<svg viewBox="0 0 22 14" aria-hidden="true"><rect width="22" height="14" fill="#c62828"/><rect y="5" width="22" height="4" fill="#f9a825"/></svg>`
+};
+function regionCell(name, code, withFlag = true) {
+  const short = code || REGIONS[name] || name;
+  const flag = withFlag ? (FLAGS[String(short).split("-")[0]] || "") : "";
+  return `<span class="region">${flag}<span>${short}</span></span>`;
+}
+function labelTeams(entries) {
+  const totals = {};
+  const codes = entries.map(entry => {
+    const code = REGIONS[entry.members[0].region] || entry.members[0].region;
+    totals[code] = (totals[code] || 0) + 1;
+    return code;
+  });
+  const seen = {};
+  return entries.map((entry, index) => {
+    const code = codes[index];
+    seen[code] = (seen[code] || 0) + 1;
+    return { ...entry, teamCode: code, teamLabel: totals[code] > 1 ? `${code}-${seen[code]}` : code };
+  });
+}
+function whoCell(name, org) {
+  const people = name.split(" / ");
+  const orgs = org ? org.split(" / ") : [];
+  return people.map((person, index) => `<div class="who-person"><div class="who-name">${person}</div>${orgs[index] ? `<div class="who-org">${orgs[index]}</div>` : ""}</div>`).join("");
+}
+let ratingLeague = "";
+function ratingSlice() {
+  const league = LEAGUES.find(item => item.name === ratingLeague);
+  return league?.slices?.[ratingDir.value] || { ages: [], disciplines: [] };
+}
+function refreshRatingChildren() {
+  const slice = ratingSlice();
+  ratingDisc.setOptions(slice.disciplines.map(item => ({ value: item, label: item })));
+  ratingAge.setOptions(slice.ages.map(item => ({ value: item, label: item })));
+  ratingDisc.disabled = slice.disciplines.length < 2;
+  ratingAge.disabled = slice.ages.length < 2;
+}
+const ratingDir = singleSelect("ratingDir", DIRECTIONS.map(dir => ({ value: dir.id, label: dir.label })), () => {
+  refreshRatingChildren();
+  paintStandings();
+});
+const ratingDisc = singleSelect("ratingDisc", [], () => paintStandings());
+const ratingAge = singleSelect("ratingAge", [], () => paintStandings());
+
+function pointsFor(league, level, place) {
+  const raw = league.points[level - 1]?.[place - 1];
+  if (raw === "" || raw == null) return null;
+  const value = Number(raw);
+  return Number.isFinite(value) ? value : null;
+}
+function currentStandings() {
+  const league = LEAGUES.find(item => item.name === ratingLeague);
+  const starts = COUNTED[ratingLeague] || [];
+  const direction = DIRECTIONS.find(dir => dir.id === ratingDir.value) || DIRECTIONS[0];
+  const people = league ? (PLACES[ratingLeague] || {})[`${ratingDir.value}|${ratingDisc.value}|${ratingAge.value}`] || [] : [];
+  const pointsOf = (places) => {
+    const parts = places.map((place, index) => pointsFor(league, starts[index].level, place));
+    return parts.some(part => part == null) ? null : parts.reduce((sum, part) => sum + part, 0);
+  };
+  const rows = (direction.id === "team" ? labelTeams(people) : people).map(entry => {
+    if (direction.id === "team") return { team: true, teamLabel: entry.teamLabel, teamCode: entry.teamCode, members: entry.members, points: pointsOf(entry.places) };
+    const [name, region, born, rank, org, places] = entry;
+    return { name, region, born, rank, org, points: pointsOf(places) };
+  }).sort((a, b) => (b.points ?? -1) - (a.points ?? -1));
+  return { league, starts, direction, rows };
+}
+function peopleOf(row) {
+  if (row.team) return row.members.map(member => ({ name: member.name, org: member.org || "", born: member.born, rank: member.rank, region: member.region }));
+  const names = row.name.split(" / ");
+  const borns = String(row.born).split(" / ");
+  const ranks = String(row.rank).split(" / ");
+  const orgs = row.org ? row.org.split(" / ") : [];
+  const regs = String(row.region).split(" / ");
+  return names.map((name, index) => ({ name, org: orgs[index] || "", born: borns[index] || "", rank: ranks[index] || "", region: regs[index] || regs[0] }));
+}
+function standingRow(row, rows, placeClass, options = {}) {
+  const withFlag = options.flags !== false;
+  const people = peopleOf(row);
+  const place = placeOf(row, rows);
+  const points = row.points == null ? "не заданы" : row.points;
+  const sharedRegion = row.team || new Set(people.map(person => person.region)).size === 1;
+  const regionHtml = row.team
+    ? `<div class="region-block">${regionCell(row.members[0].region, row.teamLabel, withFlag)}<div class="who-org">${row.members[0].region}</div></div>`
+    : regionCell(people[0].region, "", withFlag);
+  return people.map((person, index) => `<tr>
+    ${index === 0 ? `<td class="${placeClass}" rowspan="${people.length}">${place}</td>` : ""}
+    ${sharedRegion ? (index === 0 ? `<td rowspan="${people.length}">${regionHtml}</td>` : "") : `<td>${regionCell(person.region, "", withFlag)}</td>`}
+    <td>${whoCell(person.name, person.org)}</td>
+    <td>${person.born}</td>
+    <td>${person.rank}</td>
+    ${index === 0 ? `<td class="num" rowspan="${people.length}">${points}</td>` : ""}
+  </tr>`).join("");
+}
+function countLabel(direction, count) {
+  if (!count) return "";
+  if (direction.id === "team") return `Команд: ${count}`;
+  if (direction.id === "synchro") return `Пар: ${count}`;
+  return `Спортсменов: ${count}`;
+}
+function paintHead(prefix, direction, rows) {
+  document.getElementById(`${prefix}Comp`).textContent = ratingLeague || "Рейтинг лиги";
+  document.getElementById(`${prefix}Group`).textContent = direction.group;
+  document.getElementById(`${prefix}Disc`).textContent = ratingDisc.value || "—";
+  document.getElementById(`${prefix}Cat`).textContent = ratingAge.value || "—";
+  document.getElementById(`${prefix}Count`).textContent = countLabel(direction, rows.length);
+}
+function placeOf(row, rows) {
+  return row.points == null ? "—" : rows.filter(item => item.points != null && item.points > row.points).length + 1;
+}
+function paintStandings() {
+  const { starts, direction, rows } = currentStandings();
+  document.getElementById("rating").dataset.doc = direction.id;
+  paintHead("sh", direction, rows);
+  document.getElementById("ratingBody").innerHTML = rows.length
+    ? rows.map(row => standingRow(row, rows, "place")).join("")
+    : `<tr><td class="empty" colspan="6">${ratingSlice().disciplines.includes(ratingDisc.value) ? "В этом сочетании стартов в зачёте нет." : "В этом направлении у лиги нет такой дисциплины."}</td></tr>`;
+  document.getElementById("ratingStarts").innerHTML = starts.length
+    ? starts.map(start => `<tr><td>${start.mark}</td><td>${start.name}</td><td>${start.type}</td><td>${start.level}</td></tr>`).join("")
+    : `<tr><td class="empty" colspan="4">Для этой лиги в макете ещё нет стартов в зачёте.</td></tr>`;
+}
+function paintSheet() {
+  const { starts, direction, rows } = currentStandings();
+  paintHead("rd", direction, rows);
+  document.getElementById("rdBody").innerHTML = rows.length
+    ? rows.map(row => standingRow(row, rows, "no")).join("")
+    : `<tr><td class="empty" colspan="6">В этом сочетании стартов в зачёте нет.</td></tr>`;
+  document.getElementById("rdStarts").innerHTML = starts.length
+    ? starts.map(start => `<tr><td>${start.mark}</td><td>${start.name}</td><td>${start.type}</td><td>${start.level}</td></tr>`).join("")
+    : `<tr><td class="empty" colspan="4">Для этой лиги в макете ещё нет стартов в зачёте.</td></tr>`;
+}
+const LOGO_SRC = "data:image/png;base64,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";
+const DOC_COLORS = {
+  individual: ["#086f83", "#c4f1f9", "#edfdfd"],
+  synchro: ["#975a16", "#faf089", "#fefcbf"],
+  team: ["#553c9a", "#e9d8fd", "#faf5ff"]
+};
+function logoSrc() {
+  return LOGO_SRC;
+}
+function sheetMarkup(autoPrint) {
+  const { direction, rows } = currentStandings();
+  const [deep, tint, wash] = DOC_COLORS[direction.id] || DOC_COLORS.individual;
+  const body = rows.length
+    ? rows.map(row => standingRow(row, rows, "no", { flags: false })).join("")
+    : `<tr><td class="empty" colspan="6">В этом сочетании в рейтинг никто не попал.</td></tr>`;
+  const formed = new Date().toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  const title = `Рейтинг — ${ratingDisc.value || direction.group} — ${ratingAge.value || ""}`.replace(/[<>]/g, "");
+  return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>${title}</title><style>
+@page { size: A4 portrait; margin: 12mm 12mm 14mm; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: #e8ecef; color: #13232e; font: 13px/1.35 Arial, sans-serif; }
+.page { width: 210mm; min-height: 297mm; margin: 12px auto; background: #fff; padding: 10mm 12mm 8mm; display: flex; flex-direction: column; }
+.doc-head { background: ${wash}; margin: -10mm -12mm 0; padding: 8mm 12mm 0; border-bottom: 3px solid ${deep}; }
+.doc-org { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+.doc-org img { height: 26px; width: auto; }
+.doc-comp { text-align: right; font-size: 11px; color: #56636d; line-height: 1.45; max-width: 420px; }
+.doc-comp b { display: block; color: #13232e; font-weight: 500; }
+.doc-title { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 16px; padding: 10px 0 12px; }
+.doc-group { font-size: 12px; font-weight: 600; color: ${deep}; margin-bottom: 2px; }
+.doc-disc { font-size: 22px; font-weight: 700; line-height: 1.1; }
+.doc-cat { margin-top: 4px; font-size: 14px; }
+.doc-kind { text-align: right; font-size: 16px; font-weight: 500; }
+.doc-kind small { display: block; margin-top: 2px; font-size: 11px; font-weight: 400; color: #56636d; }
+table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+th { font-size: 11px; font-weight: 500; color: #56636d; text-align: left; padding: 0 6px 6px; border-bottom: 1.2px solid #13232e; }
+td { padding: 6px; border-bottom: 1px solid #c7d2d9; vertical-align: middle; background: #fff; }
+td.no { width: 40px; background: ${tint}; color: ${deep}; font-size: 18px; font-weight: 700; text-align: center; border-bottom: 2px solid #fff; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.region { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
+.region svg { width: 20px; height: 13px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.12); }
+.region-block { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.who-name { font-weight: 600; line-height: 1.3; }
+.who-org { margin-top: 1px; color: #56636d; font-size: 11px; line-height: 1.3; }
+.who-person + .who-person { margin-top: 6px; }
+.foot { margin-top: auto; padding-top: 8mm; display: flex; justify-content: space-between; color: #718096; font-size: 11px; }
+.empty { color: #718096; }
+@media print {
+  body { background: #fff; }
+  .page { width: auto; min-height: calc(297mm - 26mm); margin: 0; padding: 0; }
+  .doc-head { margin: 0; }
+}
+</style></head><body><div class="page"><header class="doc-head"><div class="doc-org"><img src="${logoSrc()}" alt="ФВВСР"><div class="doc-comp"><b>${ratingLeague || "Рейтинг лиги"}</b><span>Всероссийская федерация прыжков в воду</span></div></div><div class="doc-title"><div><div class="doc-group">${direction.group}</div><div class="doc-disc">${ratingDisc.value || "—"}</div><div class="doc-cat">${ratingAge.value || "—"}</div></div><div class="doc-kind">Рейтинг<small>${countLabel(direction, rows.length)}</small></div></div></header><table><thead><tr><th>Место</th><th>Регион</th><th>ФИО</th><th>Дата рождения</th><th>Разряд</th><th class="num">Очки</th></tr></thead><tbody>${body}</tbody></table><div class="foot"><span>Сформировано: ${formed}</span><span>Страница 1 из 1</span></div></div>${autoPrint ? "<scr" + "ipt>window.addEventListener('load', () => setTimeout(() => window.print(), 300))</scr" + "ipt>" : ""}</body></html>`;
+}
+function openPdf() {
+  const win = window.open("", "_blank");
+  if (!win) {
+    alert("Браузер заблокировал новую вкладку. Разрешите всплывающие окна и нажмите ещё раз.");
+    return;
+  }
+  win.document.open();
+  win.document.write(sheetMarkup(true));
+  win.document.close();
+}
+function openSheet() {
+  paintSheet();
+  document.getElementById("ratingScreen").classList.add("hidden");
+  document.getElementById("ratingSheet").classList.remove("hidden");
+}
+function closeSheet() {
+  document.getElementById("ratingSheet").classList.add("hidden");
+  document.getElementById("ratingScreen").classList.remove("hidden");
+}
+function openRating(name) {
+  closeSheet();
+  const league = LEAGUES.find(item => item.name === name);
+  ratingLeague = name;
+  document.getElementById("ratingTitle").textContent = name;
+  const available = DIRECTIONS.filter(dir => (league?.slices?.[dir.id]?.disciplines || []).length);
+  ratingDir.setOptions((available.length ? available : DIRECTIONS).map(dir => ({ value: dir.id, label: dir.label })));
+  const preferred = available.find(dir => Object.keys(PLACES[name] || {}).some(key => key.startsWith(`${dir.id}|`))) || available[0] || DIRECTIONS[0];
+  ratingDir.value = preferred.id;
+  refreshRatingChildren();
+  const key = Object.keys(PLACES[name] || {}).find(item => item.startsWith(`${preferred.id}|`));
+  if (key) {
+    const [, disc, age] = key.split("|");
+    ratingDisc.value = disc;
+    ratingAge.value = age;
+  }
+  show("rating");
+  paintStandings();
+}
+document.getElementById("ratingBack").onclick = () => show("catalog");
+document.getElementById("printRating").onclick = openPdf;
+document.getElementById("exportPdf").onclick = openPdf;
+document.getElementById("sheetBack").onclick = closeSheet;
+document.getElementById("sheetPrint").onclick = openPdf;
+document.getElementById("sheetPdf").onclick = openPdf;
+if (location.hash === "#team" || location.hash === "#synchro") {
+  openRating("Кубок Молодёжи");
+  ratingDir.value = location.hash === "#team" ? "team" : "synchro";
+  refreshRatingChildren();
+  paintStandings();
+} else if (location.hash === "#sheet") { openRating("Кубок Молодёжи"); openSheet(); }
+else if (location.hash === "#rating") openRating("Кубок Молодёжи");
+else if (location.hash === "#league") openLeague("Кубок Молодёжи");
+else if (location.hash === "#event") show("event");
+else show("catalog");
+</script>
+</body>
+</html>
