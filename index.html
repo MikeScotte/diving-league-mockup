@@ -96,6 +96,7 @@ tbody tr { cursor: pointer; }
 .drawer header { padding: 16px 48px 12px 20px; position: relative; }
 .drawer .x { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: var(--text-secondary); display: grid; place-items: center; }
 .drawer .body { padding: 12px 20px 16px; overflow: auto; display: flex; flex-direction: column; gap: 24px; }
+#typeOverlay .body, #levelOverlay .body { overflow: visible; }
 .drawer footer { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px 16px; }
 .drawer footer .btn { flex: none; height: 2.5rem; padding: 0 16px; border-radius: 10px; font-size: 14px; }
 .field { position: relative; margin: 0; }
@@ -136,7 +137,7 @@ tbody tr { cursor: pointer; }
 #typeBoards { display: flex; flex-direction: column; gap: 12px; }
 .type-board { background: #fff; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
 .type-board header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; background: var(--main-background); }
-.type-board header h2 { margin: 0; font-size: 14px; font-weight: 700; }
+.type-board header h2 { margin: 0; font-size: 14px; font-weight: 700; cursor: pointer; }
 .type-board header p { margin: 2px 0 0; color: var(--text-tertiary); font-size: 12px; }
 .type-board .board-actions { display: flex; align-items: center; gap: 4px; flex: none; }
 .type-empty { padding: 14px; color: var(--text-tertiary); font-size: 13px; }
@@ -709,9 +710,13 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
     </header>
     <form class="body" id="typeForm">
       <div class="field"><label class="float">Название <span class="req">*</span></label><input id="typeName" type="text" required placeholder="Например, Чемпионат России"></div>
-      <div class="field">
+      <div class="field" id="typeLevelField">
         <label class="float">Уровень <span class="req">*</span></label>
-        <select id="typeLevel" required></select>
+        <div class="select-box" tabindex="0" role="combobox" aria-expanded="false">
+          <span class="pick placeholder">Выберите уровень</span>
+          <svg class="caret" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg>
+        </div>
+        <div class="menu hidden"></div>
       </div>
       <p id="typeFormMsg" class="msg" role="status"></p>
     </form>
@@ -722,11 +727,29 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   </aside>
 </div>
 
+<div id="levelOverlay" class="hidden">
+  <div class="backdrop" id="levelBackdrop"></div>
+  <aside class="drawer" role="dialog" aria-labelledby="levelDrawerTitle">
+    <header>
+      <h2 id="levelDrawerTitle">Создать уровень</h2>
+      <button class="x" type="button" id="levelClose" aria-label="Закрыть"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M6.7 5.3 12 10.6l5.3-5.3 1.4 1.4L13.4 12l5.3 5.3-1.4 1.4L12 13.4l-5.3 5.3-1.4-1.4L10.6 12 5.3 6.7l1.4-1.4z"/></svg></button>
+    </header>
+    <form class="body" id="levelForm">
+      <div class="field"><label class="float">Название <span class="req">*</span></label><input id="levelName" type="text" required></div>
+      <p id="levelFormMsg" class="msg" role="status"></p>
+    </form>
+    <footer>
+      <button class="btn line" type="button" id="levelCancel">Отмена</button>
+      <button class="btn solid" type="submit" form="levelForm">Сохранить</button>
+    </footer>
+  </aside>
+</div>
+
 <script>
 let LEVELS = [
-  { id: "l1", n: 1, rows: 12 },
-  { id: "l2", n: 2, rows: 12 },
-  { id: "l3", n: 3, rows: 6 }
+  { id: "l1", n: 1, rows: 12, name: "Уровень 1" },
+  { id: "l2", n: 2, rows: 12, name: "Уровень 2" },
+  { id: "l3", n: 3, rows: 6, name: "Уровень 3" }
 ];
 let TYPES = [
   { id: "chr", name: "Чемпионат России", levelId: "l1" },
@@ -969,8 +992,7 @@ paintRows();
 function levelOf(id) { return LEVELS.find(level => level.id === id); }
 function typesOf(level) { return TYPES.filter(type => type.levelId === level.id); }
 function levelTitle(level) {
-  const names = typesOf(level).map(type => type.name);
-  return names.length ? names.join(", ") : "Типы ещё не добавлены";
+  return level.name || `Уровень ${level.n}`;
 }
 function esc(value) {
   return String(value).replace(/[&<>"]/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[char]));
@@ -980,25 +1002,41 @@ function typeMessage(kind, text) {
   msg.className = kind ? `msg ${kind}` : "msg";
   msg.textContent = text;
 }
-function addLevel() {
+function addLevel(name) {
   const n = LEVELS.reduce((max, level) => Math.max(max, level.n), 0) + 1;
-  const level = { id: `l${Date.now()}`, n, rows: 0 };
+  const level = { id: `l${Date.now()}`, n, rows: 0, name };
   LEVELS.push(level);
   LEAGUES.forEach(league => league.points.push([]));
   return level;
 }
-function fillTypeLevel(selectedId) {
-  const select = document.getElementById("typeLevel");
-  select.innerHTML = LEVELS.map(level => `<option value="${level.id}">Уровень ${level.n} · ${esc(levelTitle(level))}</option>`).join("");
-  if (selectedId) select.value = selectedId;
-}
 let editingTypeId = "";
-function openTypeDrawer(typeId, levelId) {
+let editingLevelId = "";
+let typeLevelCtrl = null;
+function levelOptions() {
+  return [
+    { value: "", label: "Выберите уровень", muted: true },
+    ...LEVELS.map(level => ({ value: level.id, label: level.name }))
+  ];
+}
+function openLevelDrawer(levelId) {
+  closeTypeDrawer();
+  const found = levelOf(levelId);
+  editingLevelId = found ? found.id : "";
+  document.getElementById("levelDrawerTitle").textContent = found ? "Редактировать уровень" : "Создать уровень";
+  document.getElementById("levelName").value = found ? found.name : "";
+  document.getElementById("levelFormMsg").textContent = "";
+  document.getElementById("levelOverlay").classList.remove("hidden");
+  document.getElementById("levelName").focus();
+}
+function closeLevelDrawer() { document.getElementById("levelOverlay").classList.add("hidden"); }
+function openTypeDrawer(typeId) {
+  closeLevelDrawer();
   const found = TYPES.find(type => type.id === typeId);
   editingTypeId = found ? found.id : "";
   document.getElementById("typeDrawerTitle").textContent = found ? "Редактировать тип" : "Создать тип";
   document.getElementById("typeName").value = found ? found.name : "";
-  fillTypeLevel(found ? found.levelId : levelId || (LEVELS[0] && LEVELS[0].id));
+  typeLevelCtrl.setOptions(levelOptions());
+  typeLevelCtrl.value = found ? found.levelId : (LEVELS.length === 1 ? LEVELS[0].id : "");
   document.getElementById("typeFormMsg").textContent = "";
   document.getElementById("typeOverlay").classList.remove("hidden");
   document.getElementById("typeName").focus();
@@ -1009,16 +1047,17 @@ function paintTypeBoards() {
   const root = document.getElementById("typeBoards");
   root.innerHTML = LEVELS.map(level => {
     const types = typesOf(level).filter(type => type.name.toLowerCase().includes(q));
-    const hiddenLevel = q && !types.length && !`уровень ${level.n}`.includes(q);
+    const hiddenLevel = q && !types.length && !level.name.toLowerCase().includes(q);
     if (hiddenLevel) return "";
     const locked = typesOf(level).length > 0;
     const rows = types.length
       ? `<table class="ui-table"><thead><tr><th>Тип соревнования</th><th></th></tr></thead><tbody>${types.map(type => `<tr data-id="${type.id}"><td>${esc(type.name)}</td><td class="row-actions"><button class="trash" type="button" aria-label="Удалить тип"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10 3h3v1h-1v9l-1 1H5l-1-1V4H3V3h3V2a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1zM9 2H7v1h2V2zM5 5v8h6V5H5z"/></svg></button></td></tr>`).join("")}</tbody></table>`
       : "";
-    return `<section class="type-board"><header><h2>Уровень ${level.n}</h2><button class="trash drop-level" type="button" data-level="${level.id}" aria-disabled="${locked}" title="${locked ? "Сначала удалите типы этого уровня" : "Удалить уровень"}" aria-label="${locked ? "Сначала удалите типы этого уровня" : "Удалить уровень"}"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10 3h3v1h-1v9l-1 1H5l-1-1V4H3V3h3V2a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1zM9 2H7v1h2V2zM5 5v8h6V5H5z"/></svg></button></header>${rows}</section>`;
+    return `<section class="type-board"><header><h2 class="level-name" data-level="${level.id}">${esc(level.name)}</h2><button class="trash drop-level" type="button" data-level="${level.id}" aria-disabled="${locked}" title="${locked ? "Сначала удалите типы этого уровня" : "Удалить уровень"}" aria-label="${locked ? "Сначала удалите типы этого уровня" : "Удалить уровень"}"><svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10 3h3v1h-1v9l-1 1H5l-1-1V4H3V3h3V2a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v1zM9 2H7v1h2V2zM5 5v8h6V5H5z"/></svg></button></header>${rows}</section>`;
   }).join("");
   if (!root.innerHTML.trim()) root.innerHTML = `<div class="type-board"><div class="type-empty">Уровней нет.</div></div>`;
   document.getElementById("typeCountNum").textContent = String(TYPES.filter(type => type.name.toLowerCase().includes(q)).length);
+  root.querySelectorAll(".level-name").forEach(title => title.onclick = () => openLevelDrawer(title.dataset.level));
   root.querySelectorAll("tbody tr").forEach(row => row.onclick = () => openTypeDrawer(row.dataset.id));
   root.querySelectorAll(".trash").forEach(button => button.onclick = (event) => {
     event.stopPropagation();
@@ -1068,8 +1107,27 @@ document.getElementById("createType").onclick = () => {
   openTypeDrawer("");
 };
 document.getElementById("createLevel").onclick = () => {
-  addLevel();
+  typeMessage("", "");
+  openLevelDrawer("");
+};
+document.getElementById("levelClose").onclick = closeLevelDrawer;
+document.getElementById("levelCancel").onclick = closeLevelDrawer;
+document.getElementById("levelBackdrop").onclick = closeLevelDrawer;
+document.getElementById("levelForm").onsubmit = (event) => {
+  event.preventDefault();
+  const msg = document.getElementById("levelFormMsg");
+  const name = document.getElementById("levelName").value.trim();
+  if (!name) { msg.className = "msg err"; msg.textContent = "Введите название уровня."; return; }
+  if (LEVELS.some(level => level.name.toLowerCase() === name.toLowerCase() && level.id !== editingLevelId)) {
+    msg.className = "msg err";
+    msg.textContent = "Уровень с таким названием уже есть.";
+    return;
+  }
+  if (editingLevelId) levelOf(editingLevelId).name = name;
+  else addLevel(name);
+  closeLevelDrawer();
   paintTypeBoards();
+  if (typeLevelCtrl) typeLevelCtrl.setOptions(levelOptions());
   typeMessage("", "");
 };
 document.getElementById("typeClose").onclick = closeTypeDrawer;
@@ -1079,7 +1137,7 @@ document.getElementById("typeForm").onsubmit = (event) => {
   event.preventDefault();
   const msg = document.getElementById("typeFormMsg");
   const name = document.getElementById("typeName").value.trim();
-  const levelId = document.getElementById("typeLevel").value;
+  const levelId = typeLevelCtrl.value;
   if (!name) { msg.className = "msg err"; msg.textContent = "Введите название типа."; return; }
   if (!levelId || !levelOf(levelId)) { msg.className = "msg err"; msg.textContent = "Сначала создайте уровень."; return; }
   if (TYPES.some(type => type.name.toLowerCase() === name.toLowerCase() && type.id !== editingTypeId)) {
@@ -1107,7 +1165,7 @@ function paintLevels() {
   LEVELS.forEach((level, i) => {
     const box = document.createElement("div");
     box.className = "level";
-    box.innerHTML = `<button type="button" aria-expanded="${i === 0}"><span>Уровень ${level.n} · ${levelTitle(level)}</span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5H7z"/></svg></button><div class="inner${i === 0 ? "" : " hidden"}"><table><thead><tr><th>Место</th><th>Очки</th><th></th></tr></thead><tbody></tbody></table><button type="button" class="btn line add">Добавить место</button></div>`;
+    box.innerHTML = `<button type="button" aria-expanded="${i === 0}"><span>${esc(levelTitle(level))}</span><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5H7z"/></svg></button><div class="inner${i === 0 ? "" : " hidden"}"><table><thead><tr><th>Место</th><th>Очки</th><th></th></tr></thead><tbody></tbody></table><button type="button" class="btn line add">Добавить место</button></div>`;
     const body = box.querySelector("tbody");
     const inner = box.querySelector(".inner");
     box.querySelector("button").onclick = () => {
@@ -1268,6 +1326,7 @@ const leagueCtrl = singleSelect("leagueField", [
 const typeCtrl = singleSelect("typeField", [
   { value: "", label: "Выберите тип", muted: true }
 ], () => syncEvent());
+typeLevelCtrl = singleSelect("typeLevelField", levelOptions(), () => {});
 singleSelect("markField", [
   { value: "", label: "Не отмечено" },
   { value: "main", label: "Основной старт" },
@@ -1280,10 +1339,11 @@ function syncEvent() {
   document.getElementById("regionalHint").classList.toggle("hidden", !blocked);
   document.getElementById("leagueExtra").classList.toggle("hidden", blocked);
   document.getElementById("typeReq").classList.toggle("hidden", blocked || !leagueCtrl.value);
-  const level = typeCtrl.level;
+  const picked = TYPES.find(type => type.id === typeCtrl.value);
+  const levelName = picked ? levelTitle(levelOf(picked.levelId)) : "";
   const chip = document.getElementById("levelChip");
-  chip.classList.toggle("hidden", blocked || !level);
-  chip.textContent = level ? `Очки берутся из уровня ${level}` : "";
+  chip.classList.toggle("hidden", blocked || !levelName);
+  chip.textContent = levelName ? `Очки берутся из «${levelName}»` : "";
 }
 fed.onchange = syncEvent;
 refreshTypeOptions();
@@ -1637,6 +1697,8 @@ else if (location.hash === "#rating") openRating("Кубок Молодёжи");
 else if (location.hash === "#league") openLeague("Кубок Молодёжи");
 else if (location.hash === "#event") show("event");
 else if (location.hash === "#types") show("types");
+else if (location.hash === "#level-new") { show("types"); openLevelDrawer(""); }
+else if (location.hash === "#type-new") { show("types"); openTypeDrawer(""); }
 else show("catalog");
 </script>
 </body>
