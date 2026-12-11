@@ -230,6 +230,15 @@ input[type="radio"], input[type="checkbox"] { accent-color: var(--accent); width
 .rating-filters .select-box, #dirBox { padding: 0 36px 0 14px; }
 .rating-block { margin-top: 1rem; }
 .rating-block h2 { margin: 0 0 8px; font-size: 0.875rem; line-height: 1.6; font-weight: 700; color: var(--text-tertiary); }
+#ratingStarts tr.start-toggle { cursor: pointer; }
+#ratingStarts tr.start-toggle .start-chevron { color: var(--text-tertiary); vertical-align: middle; margin-left: 8px; transition: transform .15s; }
+#ratingStarts tr.start-toggle[aria-expanded="false"] .start-chevron { transform: rotate(-90deg); }
+#ratingStarts tr.start-detail,
+#ratingStarts tr.start-detail:hover { background: transparent; cursor: default; }
+#ratingStarts tr.start-detail > td { padding: 0 8px 12px; background: #fff; }
+#ratingStarts .start-standings { margin: 0; }
+#ratingStarts .start-standings tbody tr,
+#ratingStarts .start-standings tbody tr:hover { cursor: default; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 #rating { --deep:#086f83; --tint:#c4f1f9; --wash:#edfdfd; }
 #rating[data-doc="synchro"] { --deep:#975a16; --tint:#faf089; --wash:#fefcbf; }
@@ -1413,7 +1422,11 @@ const PLACES = {
       ["Сидорова Елена Дмитриевна", "Татарстан", "08.08.2009", "МС", "ГБУ ДО РТ «СШОР „Акватика“»", [3, 3, 4, 3, 2, 1, 3]],
       ["Козлова Ольга Игоревна", "Краснодарский край", "13.08.2009", "КМС", "ГБУ КК «СШОР по водным видам спорта»", [4, 4, 3, 5, 4, 4, 4]],
       ["Смирнова Мария Павловна", "Смоленск", "21.09.2008", "КМС", "СОГБУ «СШОР по прыжкам в воду»", [5, 5, 5, 4, 6, 5, 5]],
-      ["Орлова Дарья Николаевна", "Московская область", "13.12.2009", "I", "МБУ СШОР по водным видам спорта «Электросталь»", [6, 6, 6, 6, 5, 6, 6]]
+      ["Орлова Дарья Николаевна", "Московская область", "13.12.2009", "I", "МБУ СШОР по водным видам спорта «Электросталь»", [6, 6, 6, 6, 5, 6, 6]],
+      ["Новикова Полина Андреевна", "Москва", "04.02.2009", "I", "ГБУ ДО «МГФСО»", [7, 8, 7, 9, 8, 7, 8]],
+      ["Белова Ксения Олеговна", "Санкт-Петербург", "18.06.2008", "I", "ГБУ ДО «СШОР Комета»", [8, 7, 8, 7, 9, 8, 7]],
+      ["Кузнецова Алина Викторовна", "Татарстан", "27.03.2009", "II", "ГБУ ДО РТ «СШОР „Акватика“»", [9, 9, 10, 8, 7, 10, 9]],
+      ["Морозова Софья Ильинична", "Краснодарский край", "09.10.2008", "II", "ГБУ КК «СШОР по водным видам спорта»", [10, 10, 9, 10, 10, 9, 10]]
     ],
     "individual|Трамплин 1 м|Юниоры 14–15 лет": [
       ["Волков Илья Андреевич", "Москва", "16.07.2009", "МС", "ГБУ ДО «МГФСО»", [2, 1, 2, 1, 2, 1, 1]],
@@ -1514,8 +1527,14 @@ const ratingDisc = singleSelect("ratingDisc", [], () => paintStandings());
 const ratingAge = singleSelect("ratingAge", [], () => paintStandings());
 
 function pointsFor(league, level, place) {
-  const raw = league.points[level - 1]?.[place - 1];
-  if (raw === "" || raw == null) return null;
+  const row = league.points[level - 1];
+  if (!row) return null;
+  const raw = row[place - 1];
+  if (raw == null) {
+    const scaleIsSet = row.some(cell => cell !== "" && cell != null);
+    return scaleIsSet ? 0 : null;
+  }
+  if (raw === "") return null;
   const value = Number(raw);
   return Number.isFinite(value) ? value : null;
 }
@@ -1547,7 +1566,7 @@ function peopleOf(row) {
 function standingRow(row, rows, placeClass, options = {}) {
   const withFlag = options.flags !== false;
   const people = peopleOf(row);
-  const place = placeOf(row, rows);
+  const place = row.place != null ? row.place : placeOf(row, rows);
   const points = row.points == null ? "не заданы" : row.points;
   const sharedRegion = row.team || new Set(people.map(person => person.region)).size === 1;
   const regionHtml = row.team
@@ -1578,6 +1597,27 @@ function paintHead(prefix, direction, rows) {
 function placeOf(row, rows) {
   return row.points == null ? "—" : rows.filter(item => item.points != null && item.points > row.points).length + 1;
 }
+const openStarts = new Set();
+function startBoard(startIndex) {
+  const { league, starts, direction } = currentStandings();
+  const start = starts[startIndex];
+  const people = league ? (PLACES[ratingLeague] || {})[`${ratingDir.value}|${ratingDisc.value}|${ratingAge.value}`] || [] : [];
+  const labeled = direction.id === "team" ? labelTeams(people) : people;
+  const rows = labeled.map(entry => {
+    if (direction.id === "team") {
+      const place = entry.places[startIndex];
+      return { team: true, teamLabel: entry.teamLabel, teamCode: entry.teamCode, members: entry.members, place, points: pointsFor(league, start.level, place) };
+    }
+    const [name, region, born, rank, org, places] = entry;
+    const place = places[startIndex];
+    return { name, region, born, rank, org, place, points: pointsFor(league, start.level, place) };
+  }).filter(row => Number.isFinite(row.place))
+    .sort((a, b) => a.place - b.place)
+    .slice(0, 10);
+  return rows.length
+    ? rows.map(row => standingRow(row, rows, "place")).join("")
+    : `<tr><td class="empty" colspan="6">В этом старте нет результатов.</td></tr>`;
+}
 function paintStandings() {
   const { starts, direction, rows } = currentStandings();
   document.getElementById("rating").dataset.doc = direction.id;
@@ -1585,10 +1625,35 @@ function paintStandings() {
   document.getElementById("ratingBody").innerHTML = rows.length
     ? rows.map(row => standingRow(row, rows, "place")).join("")
     : `<tr><td class="empty" colspan="6">${ratingSlice().disciplines.includes(ratingDisc.value) ? "В этом сочетании стартов в зачёте нет." : "В этом направлении у лиги нет такой дисциплины."}</td></tr>`;
+  const caret = `<svg class="start-chevron" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M7 10l5 5 5-5z"/></svg>`;
   document.getElementById("ratingStarts").innerHTML = starts.length
-    ? starts.map(start => `<tr><td>${start.mark}</td><td>${start.name}</td><td>${start.type}</td><td>${start.level}</td></tr>`).join("")
+    ? starts.map((start, index) => {
+        const open = openStarts.has(index);
+        return `<tr class="start-toggle" data-start="${index}" tabindex="0" role="button" aria-expanded="${open}"><td>${start.mark}</td><td>${start.name}</td><td>${start.type}</td><td>${start.level}${caret}</td></tr><tr class="start-detail${open ? "" : " hidden"}" data-start="${index}"><td colspan="4"><table class="ui-table standings start-standings"><thead><tr><th>Место</th><th>Регион</th><th>ФИО</th><th>Дата рождения</th><th>Разряд</th><th class="num">Очки</th></tr></thead><tbody>${startBoard(index)}</tbody></table></td></tr>`;
+      }).join("")
     : `<tr><td class="empty" colspan="4">Для этой лиги в макете ещё нет стартов в зачёте.</td></tr>`;
 }
+function toggleStart(row) {
+  const index = Number(row.dataset.start);
+  const detail = document.querySelector(`#ratingStarts tr.start-detail[data-start="${index}"]`);
+  if (!detail) return;
+  const willOpen = detail.classList.contains("hidden");
+  detail.classList.toggle("hidden", !willOpen);
+  row.setAttribute("aria-expanded", String(willOpen));
+  if (willOpen) openStarts.add(index);
+  else openStarts.delete(index);
+}
+document.getElementById("ratingStarts").addEventListener("click", (e) => {
+  const row = e.target.closest("tr.start-toggle");
+  if (row) toggleStart(row);
+});
+document.getElementById("ratingStarts").addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" && e.key !== " ") return;
+  const row = e.target.closest("tr.start-toggle");
+  if (!row) return;
+  e.preventDefault();
+  toggleStart(row);
+});
 function paintSheet() {
   const { starts, direction, rows } = currentStandings();
   paintHead("rd", direction, rows);
